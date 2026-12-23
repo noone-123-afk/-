@@ -1,0 +1,6 @@
+{
+  "name": "Discover Yourself Mailer",
+  "description": "Standalone backend mail service that verifies Cloudflare Turnstile tokens and emails validated PDF submissions via Resend.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

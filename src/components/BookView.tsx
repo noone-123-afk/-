@@ -1,0 +1,937 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  Loader2,
+  Lock,
+  MessageCircle,
+  RefreshCw,
+  Send,
+  Trash2,
+} from 'lucide-react';
+import { BookPageRenderer } from './BookPageRenderer';
+import { ParadoxTeaserCard } from './ParadoxTeaserCard';
+import { t } from '../data/uiStrings';
+import { computeExtendedScoring } from '../utils/extendedScoring';
+import { deriveBookOrderId } from '../utils/mergeEngine';
+import type {
+  BilingualText,
+  BookPage,
+  ChapterDefinition,
+  ChapterScore,
+  Language,
+  LikertValue,
+} from '../types/platform';
+
+const OWNER_WHATSAPP_NUMBER = '962770795947';
+const BOOK_PRICE_USD = 10;
+
+interface BookViewProps {
+  lang: Language;
+  pages: BookPage[];
+  chapters: ChapterDefinition[];
+  scores: Record<string, ChapterScore>;
+  answers: Record<string, LikertValue>;
+  notes: Record<string, string>;
+  fullName: string;
+  customPhrase: string;
+  suggestedPhrase: BilingualText;
+  deliveryMethod: 'whatsapp' | 'email';
+  contactInfo: string;
+  bookStartDate: string;
+  currentPageNumber: number;
+  onChangePage: (pageNumber: number) => void;
+  onUpdateName: (name: string) => void;
+  onUpdatePhrase: (phrase: string) => void;
+  onUpdateDeliveryMethod: (method: 'whatsapp' | 'email') => void;
+  onUpdateContactInfo: (info: string) => void;
+  onUpdateNote: (key: string, value: string) => void;
+  onExportComparison: () => void;
+  onResetAll: () => void;
+}
+
+function isPreviewPage(page: BookPage): boolean {
+  if (
+    page.kind === 'cover' ||
+    page.kind === 'disclaimer' ||
+    page.kind === 'dedication' ||
+    page.kind === 'guide' ||
+    page.kind === 'toc' ||
+    page.kind === 'chapter-divider'
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function BookView({
+  lang,
+  pages,
+  chapters,
+  scores,
+  answers,
+  notes,
+  fullName,
+  customPhrase,
+  suggestedPhrase,
+  deliveryMethod,
+  contactInfo,
+  bookStartDate,
+  currentPageNumber,
+  onChangePage,
+  onUpdateName,
+  onUpdatePhrase,
+  onUpdateDeliveryMethod,
+  onUpdateContactInfo,
+  onUpdateNote,
+  onExportComparison,
+  onResetAll,
+}: BookViewProps) {
+  const s = t(lang);
+  const orderSectionRef = useRef<HTMLDivElement | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [orderConsent, setOrderConsent] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
+  const [orderSubmitResult, setOrderSubmitResult] = useState<{
+    ok: boolean;
+    orderRef?: string;
+    message: string;
+  } | null>(null);
+
+  const effectivePhrase: BilingualText = customPhrase.trim()
+    ? { ar: customPhrase.trim(), en: customPhrase.trim() }
+    : suggestedPhrase;
+
+  const clampedPageNum = Math.min(200, Math.max(1, currentPageNumber));
+  const currentPage = pages[clampedPageNum - 1] ?? pages[0];
+  const unlockedForPreview = isPreviewPage(currentPage);
+
+  // Stable order code derived from start date & completed count
+  const completedCount = chapters.filter(
+    (ch) => (scores[ch.id]?.completionPercent ?? 0) > 0,
+  ).length;
+  const extendedScoring = useMemo(
+    () => computeExtendedScoring(answers, notes),
+    [answers, notes],
+  );
+  const answeredTotal = useMemo(() => {
+    const keys = Object.keys(answers);
+    let count = 0;
+    for (const k of keys) {
+      // Avoid double-counting legacy V-1..V-4 when canonical VL-1..VL-4 exists
+      if (/^V-[1-4]$/.test(k) && answers[`VL-${k.slice(2)}`] !== undefined) {
+        continue;
+      }
+      count += 1;
+    }
+    return count;
+  }, [answers]);
+  const orderRefCode = useMemo(
+    () => deriveBookOrderId(bookStartDate, answeredTotal),
+    [bookStartDate, answeredTotal],
+  );
+
+  const orderSummaryText = useMemo(() => {
+    const nameText =
+      fullName.trim() || (lang === 'ar' ? '(لم يُدخَل الاسم بعد)' : '(Name not entered)');
+    const contactText =
+      contactInfo.trim() ||
+      (lang === 'ar' ? '(لم تُدخَل وسيلة التواصل بعد)' : '(Contact not entered)');
+    const deliveryText =
+      deliveryMethod === 'whatsapp'
+        ? lang === 'ar'
+          ? 'واتساب'
+          : 'WhatsApp'
+        : lang === 'ar'
+          ? 'البريد الإلكتروني'
+          : 'Email';
+
+    const topAxesCodes = extendedScoring.priority_ranking
+      .filter((ax) => extendedScoring.axes[ax]?.mean !== null)
+      .slice(0, 2);
+    const topAxesLine = topAxesCodes.length > 0 ? topAxesCodes.join(' + ') : '—';
+
+    if (lang === 'ar') {
+      return [
+        'طلب كتاب «اكتشف ذاتك» الشخصي — $10',
+        `رقم الطلب: ${orderRefCode}`,
+        `الاسم على الغلاف: ${nameText}`,
+        `اللغة: العربية`,
+        `طريقة الاستلام المفضّلة بعد الدفع: ${deliveryText}`,
+        `رقم/بريد التواصل: ${contactText}`,
+        `أعلى محورين (معاينة): ${topAxesLine}`,
+        `نسبة الفصول المبدوءة: ${completedCount} / ${chapters.length} (${answeredTotal} إجابة)`,
+        '',
+        'تم إرسال بيانات الكتاب تلقائياً إلى المالك. أرغب في الاتفاق على دفع قيمة الكتاب ($10) حتى ترسل لي النسخة الكاملة.',
+      ].join('\n');
+    }
+
+    return [
+      'Discover Yourself Personal Book Order — $10 USD',
+      `Order Reference: ${orderRefCode}`,
+      `Name on Cover: ${nameText}`,
+      `Language: English`,
+      `Preferred Delivery After Payment: ${deliveryText}`,
+      `Contact Info: ${contactText}`,
+      `Top 2 Axes (Preview): ${topAxesLine}`,
+      `Chapters Started: ${completedCount} / ${chapters.length} (${answeredTotal} responses)`,
+      '',
+      'My book package was sent automatically to the owner. I would like to agree on the $10 payment so you can send me my finished copy.',
+    ].join('\n');
+  }, [
+    answeredTotal,
+    chapters.length,
+    completedCount,
+    contactInfo,
+    deliveryMethod,
+    extendedScoring.axes,
+    extendedScoring.priority_ranking,
+    fullName,
+    lang,
+    orderRefCode,
+  ]);
+
+  const whatsAppHref = `https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+    orderSummaryText,
+  )}`;
+
+  const canSendOrder =
+    fullName.trim().length > 0 && contactInfo.trim().length > 0 && orderConsent;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        onChangePage(
+          lang === 'ar'
+            ? Math.max(1, clampedPageNum - 1)
+            : Math.min(200, clampedPageNum + 1),
+        );
+      } else if (e.key === 'ArrowLeft') {
+        onChangePage(
+          lang === 'ar'
+            ? Math.min(200, clampedPageNum + 1)
+            : Math.max(1, clampedPageNum - 1),
+        );
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [clampedPageNum, lang, onChangePage]);
+
+  const handleCopyOrder = async () => {
+    try {
+      await navigator.clipboard.writeText(orderSummaryText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const handleSubmitOrderToOwner = async () => {
+    if (!canSendOrder || orderSubmitting) return;
+    setOrderSubmitting(true);
+    setOrderSubmitResult(null);
+    try {
+      const resp = await fetch('/api/orders/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          consent: true,
+          language: lang,
+          fullName: fullName.trim(),
+          customPhrase: customPhrase.trim(),
+          deliveryMethod,
+          contactInfo: contactInfo.trim(),
+          bookStartDate,
+          answers,
+          notes,
+        }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        orderRef?: string;
+        code?: string;
+        error?: string;
+      };
+      if (!resp.ok || !data.ok) {
+        setOrderSubmitResult({
+          ok: false,
+          orderRef: data.orderRef,
+          message:
+            data.code === 'EMAIL_NOT_CONFIGURED'
+              ? lang === 'ar'
+                ? 'تعذّر الإرسال التلقائي بالبريد مؤقتاً لأن مفتاح البريد (RESEND_API_KEY) غير مفعّل على الخادم بعد. يمكنك الآن مراسلة المالك عبر واتساب مباشرة.'
+                : 'Automatic owner email delivery is temporarily unavailable because RESEND_API_KEY is not configured yet. You can still message the owner on WhatsApp below.'
+              : lang === 'ar'
+                ? `تعذّر إرسال الكتاب تلقائياً: ${data.error ?? resp.status}. يمكنك مراسلة المالك عبر واتساب.`
+                : `Could not auto-send order: ${data.error ?? resp.status}. You can still message the owner on WhatsApp.`,
+        });
+        return;
+      }
+
+      setOrderSubmitResult({
+        ok: true,
+        orderRef: data.orderRef ?? orderRefCode,
+        message:
+          lang === 'ar'
+            ? `تم إرسال نسختك المخصّصة ورقم تواصلك تلقائياً إلى المالك برقم الطلب (${data.orderRef ?? orderRefCode}). تواصل الآن عبر واتساب للاتفاق على دفع $10 واستلام الكتاب.`
+            : `Your personalized book and contact details were sent automatically to the owner (Ref: ${data.orderRef ?? orderRefCode}). Open WhatsApp now to agree on the $10 payment and receive your copy.`,
+      });
+    } catch {
+      setOrderSubmitResult({
+        ok: false,
+        message:
+          lang === 'ar'
+            ? 'تعذّر الاتصال بالخادم. تحقّق من الاتصال أو تواصل مع المالك عبر واتساب.'
+            : 'Network error contacting the server. Check your connection or message the owner on WhatsApp.',
+      });
+    } finally {
+      setOrderSubmitting(false);
+    }
+  };
+
+  const scrollToOrder = () => {
+    orderSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const PrevIcon = lang === 'ar' ? ChevronRight : ChevronLeft;
+  const NextIcon = lang === 'ar' ? ChevronLeft : ChevronRight;
+
+  return (
+    <div className="max-w-6xl mx-auto px-5 md:px-8 py-12 space-y-10">
+      {/* Studio Header & Personalization Controls */}
+      <div className="bg-surface rounded-2xl p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="text-xs font-medium text-bronze tabular-nums">
+              {lang === 'ar'
+                ? `إصدار شخصي مدفوع · 200 صفحة · $${BOOK_PRICE_USD}`
+                : `Paid Personal Edition · 200 Pages · $${BOOK_PRICE_USD} USD`}
+            </div>
+            <h1 className="font-editorial text-3xl sm:text-4xl font-bold text-ink">
+              {s.bookStudioTitle}
+            </h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={scrollToOrder}
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-lapis hover:bg-lapis-hover rounded-md transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>{s.goToOrderBtn}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-2 border-t border-rule-strong/60">
+          <div className="md:col-span-4 space-y-1.5">
+            <label htmlFor="book-name" className="block text-xs font-medium text-ink">
+              {s.bookNameLabel}
+            </label>
+            <input
+              id="book-name"
+              type="text"
+              maxLength={80}
+              value={fullName}
+              onChange={(e) => onUpdateName(e.target.value)}
+              placeholder={s.bookNamePlaceholder}
+              className="w-full rounded-md border border-rule bg-card px-3.5 py-2.5 text-sm text-ink focus:border-lapis focus:outline-none"
+            />
+          </div>
+          <div className="md:col-span-8 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="book-phrase" className="block text-xs font-medium text-ink">
+                {s.bookPhraseLabel}
+              </label>
+              <button
+                type="button"
+                onClick={() => onUpdatePhrase(suggestedPhrase[lang])}
+                className="inline-flex items-center gap-1 text-xs text-lapis hover:underline cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>{s.useSuggestedPhrase}</span>
+              </button>
+            </div>
+            <input
+              id="book-phrase"
+              type="text"
+              maxLength={220}
+              value={customPhrase}
+              onChange={(e) => onUpdatePhrase(e.target.value)}
+              placeholder={suggestedPhrase[lang]}
+              className="w-full rounded-md border border-rule bg-card px-3.5 py-2.5 text-sm text-ink focus:border-lapis focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Main 200-Page Preview Reader */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <aside className="lg:col-span-3 bg-card border border-rule rounded-xl p-4 space-y-1 max-h-[640px] overflow-y-auto">
+          <button
+            type="button"
+            onClick={() => onChangePage(1)}
+            className={`w-full text-start px-3 py-2 rounded-md text-xs transition-colors flex justify-between cursor-pointer ${
+              clampedPageNum <= 10
+                ? 'bg-lapis-soft text-lapis font-semibold'
+                : 'text-ink-muted hover:bg-surface'
+            }`}
+          >
+            <span>{lang === 'ar' ? 'المقدمة والفهرس' : 'Front Matter'}</span>
+            <span className="tabular-nums">1–10</span>
+          </button>
+          {chapters.map((ch) => {
+            const start = 11 + (ch.number - 1) * 20;
+            const end = start + 19;
+            const active = clampedPageNum >= start && clampedPageNum <= end;
+            return (
+              <button
+                key={ch.id}
+                type="button"
+                onClick={() => onChangePage(start)}
+                className={`w-full text-start px-3 py-2 rounded-md text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                  active
+                    ? 'bg-lapis-soft text-lapis font-semibold'
+                    : 'text-ink-muted hover:bg-surface'
+                }`}
+              >
+                <span className="truncate">
+                  {ch.number}. {ch.title[lang]}
+                </span>
+                <span className="tabular-nums shrink-0 opacity-80">
+                  {start}–{end}
+                </span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => onChangePage(191)}
+            className={`w-full text-start px-3 py-2 rounded-md text-xs transition-colors flex justify-between cursor-pointer ${
+              clampedPageNum >= 191
+                ? 'bg-lapis-soft text-lapis font-semibold'
+                : 'text-ink-muted hover:bg-surface'
+            }`}
+          >
+            <span>{lang === 'ar' ? 'الخلاصة والخاتمة' : 'Closing & Plan'}</span>
+            <span className="tabular-nums">191–200</span>
+          </button>
+        </aside>
+
+        <div className="lg:col-span-9 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onChangePage(Math.max(1, clampedPageNum - 1))}
+                disabled={clampedPageNum <= 1}
+                className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium bg-card border border-rule rounded-md hover:border-lapis disabled:opacity-40 cursor-pointer"
+              >
+                <PrevIcon className="w-4 h-4" />
+                <span>{s.prevPage}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangePage(Math.min(200, clampedPageNum + 1))}
+                disabled={clampedPageNum >= 200}
+                className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium bg-card border border-rule rounded-md hover:border-lapis disabled:opacity-40 cursor-pointer"
+              >
+                <span>{s.nextPage}</span>
+                <NextIcon className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3 text-xs text-ink-muted tabular-nums">
+              <label htmlFor="page-jump" className="whitespace-nowrap">
+                {s.pageOf}
+              </label>
+              <input
+                id="page-jump"
+                type="number"
+                min={1}
+                max={200}
+                value={clampedPageNum}
+                onChange={(e) => {
+                  const val = Number.parseInt(e.target.value, 10);
+                  if (Number.isFinite(val)) {
+                    onChangePage(Math.min(200, Math.max(1, val)));
+                  }
+                }}
+                className="w-16 rounded-md border border-rule bg-card px-2 py-1 text-center text-ink tabular-nums"
+              />
+              <span>{s.ofTotal} 200</span>
+            </div>
+          </div>
+
+          <input
+            type="range"
+            min={1}
+            max={200}
+            value={clampedPageNum}
+            aria-label="Page slider"
+            onChange={(e) => onChangePage(Number(e.target.value))}
+            className="w-full accent-lapis cursor-pointer"
+          />
+
+          <div className="border border-rule rounded-md overflow-hidden book-sheet">
+            {unlockedForPreview ? (
+              <BookPageRenderer
+                page={currentPage}
+                lang={lang}
+                fullName={fullName}
+                bookPhrase={effectivePhrase}
+                bookStartDate={bookStartDate}
+                chapters={chapters}
+                scores={scores}
+                answers={answers}
+                notes={notes}
+                editable
+                onUpdateNote={onUpdateNote}
+              />
+            ) : (
+              <div className="w-full min-h-[620px] flex flex-col justify-between bg-card text-ink p-8 sm:p-10">
+                <div className="flex items-center justify-between border-b border-rule pb-3 text-[11px] text-ink-subtle">
+                  <span className="truncate">{currentPage.runningTitle[lang]}</span>
+                  <span>{s.lockedPageBadge}</span>
+                </div>
+
+                <div className="py-16 flex flex-col items-center justify-center text-center space-y-5 max-w-md mx-auto">
+                  <div className="w-12 h-12 rounded-full bg-surface border border-rule flex items-center justify-center text-bronze">
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="text-xs text-bronze tabular-nums">
+                      {s.pageOf} {currentPage.pageNumber} {s.ofTotal} 200
+                    </div>
+                    <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-ink">
+                      {currentPage.title[lang]}
+                    </h2>
+                    <p className="text-xs text-ink-muted font-medium">
+                      {s.lockedPageTitle}
+                    </p>
+                  </div>
+                  <p className="text-sm leading-relaxed text-ink-muted">
+                    {s.lockedPageDesc}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={scrollToOrder}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-lapis hover:bg-lapis-hover rounded-md transition-colors cursor-pointer"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>{s.goToOrderBtn}</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between border-t border-rule pt-3 text-[11px] text-ink-subtle tabular-nums">
+                  <span>{s.brand}</span>
+                  <span>
+                    {s.pageOf} {currentPage.pageNumber} {s.ofTotal} 200
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Top-2 Axes Paradox Teaser Card (concise conversion preview only) */}
+      <ParadoxTeaserCard
+        lang={lang}
+        scoring={extendedScoring}
+        onGoToOrder={scrollToOrder}
+      />
+
+      {/* Paid $10 Order & Manual Quality Review Section */}
+      <div
+        ref={orderSectionRef}
+        className="bg-card border border-rule rounded-2xl p-6 sm:p-8 space-y-6"
+      >
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-rule pb-5">
+          <div className="space-y-2 max-w-2xl">
+            <div className="text-xs font-medium text-bronze tabular-nums">
+              {s.bookPriceLabel} · {orderRefCode}
+            </div>
+            <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-ink">
+              {s.orderSectionTitle}
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-muted">
+              {s.orderSectionDesc}
+            </p>
+          </div>
+          <div className="text-start md:text-end shrink-0 space-y-1">
+            <div className="font-editorial text-3xl font-bold text-lapis tabular-nums">
+              $10
+            </div>
+            <div className="text-xs text-ink-subtle tabular-nums" dir="ltr">
+              +962 77 079 5947
+            </div>
+          </div>
+        </div>
+
+        {/* Two clear reasons explained cleanly */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+          <div className="space-y-1 border-b md:border-b-0 md:border-e border-rule pb-4 md:pb-0 md:pe-6">
+            <div className="font-semibold text-ink">
+              {lang === 'ar'
+                ? '1. تأكيد الدفع والاستلام الشخصي'
+                : '1. Manual Payment Confirmation'}
+            </div>
+            <p className="text-xs leading-relaxed text-ink-muted">
+              {lang === 'ar'
+                ? 'تتواصل معنا مباشرة عبر واتساب لتأكيد دفع قيمة الكتاب (10 دولار)، ثم نُرسل لك نسختك عبر البريد الإلكتروني أو واتساب حسب اختيارك.'
+                : 'Message us on WhatsApp to confirm the $10 fee, then receive your finished PDF by Email or WhatsApp as preferred.'}
+            </p>
+          </div>
+          <div className="space-y-1">
+            <div className="font-semibold text-ink">
+              {lang === 'ar'
+                ? '2. مراجعة الدقة واكتمال الكتاب'
+                : '2. Accuracy & Completeness Review'}
+            </div>
+            <p className="text-xs leading-relaxed text-ink-muted">
+              {lang === 'ar'
+                ? 'نراجع كل كتاب مكوّن من 200 صفحة قبل إرساله للتأكد من صحة النتائج، وتنسيق الاسم والعبارة، واكتمال جميع الفصول والتمارين.'
+                : 'Every 200-page monograph is reviewed before delivery to ensure your name, epigraph, scores, exercises, and formatting are complete and accurate.'}
+            </p>
+          </div>
+        </div>
+
+        {/* Delivery choice & contact */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-2">
+          <div className="md:col-span-5 space-y-2">
+            <div className="text-xs font-medium text-ink">
+              {s.deliveryMethodLabel}
+            </div>
+            <div className="inline-flex items-center gap-1 p-1 bg-surface rounded-lg border border-rule w-full">
+              <button
+                type="button"
+                onClick={() => onUpdateDeliveryMethod('whatsapp')}
+                className={`flex-1 py-2 px-3 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                  deliveryMethod === 'whatsapp'
+                    ? 'bg-card text-ink shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                {s.deliveryWhatsApp}
+              </button>
+              <button
+                type="button"
+                onClick={() => onUpdateDeliveryMethod('email')}
+                className={`flex-1 py-2 px-3 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                  deliveryMethod === 'email'
+                    ? 'bg-card text-ink shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                {s.deliveryEmail}
+              </button>
+            </div>
+          </div>
+
+          <div className="md:col-span-7 space-y-2">
+            <label htmlFor="delivery-contact" className="block text-xs font-medium text-ink">
+              {deliveryMethod === 'whatsapp'
+                ? s.contactWhatsAppLabel
+                : s.contactEmailLabel}
+            </label>
+            <input
+              id="delivery-contact"
+              type={deliveryMethod === 'email' ? 'email' : 'tel'}
+              dir="ltr"
+              maxLength={120}
+              value={contactInfo}
+              onChange={(e) => onUpdateContactInfo(e.target.value)}
+              placeholder={
+                deliveryMethod === 'whatsapp'
+                  ? s.contactWhatsAppPlaceholder
+                  : s.contactEmailPlaceholder
+              }
+              className="w-full rounded-md border border-rule bg-paper px-3.5 py-2.5 text-sm text-ink text-start focus:border-lapis focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Live Order Readiness Checklist */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-rule text-xs">
+          {[
+            {
+              ok: fullName.trim().length > 0,
+              label: lang === 'ar' ? 'الاسم على الغلاف' : 'Cover name entered',
+            },
+            {
+              ok: contactInfo.trim().length > 0,
+              label:
+                lang === 'ar'
+                  ? 'بيانات الاستلام (واتساب/بريد)'
+                  : 'Delivery contact entered',
+            },
+            {
+              ok: completedCount >= chapters.length,
+              label:
+                lang === 'ar'
+                  ? `الفصول المبدوءة (${completedCount}/${chapters.length})`
+                  : `Chapters started (${completedCount}/${chapters.length})`,
+            },
+            {
+              ok: orderConsent,
+              label: lang === 'ar' ? 'الموافقة الصريحة' : 'Explicit consent',
+            },
+          ].map((chk, i) => (
+            <div
+              key={i}
+              className="flex items-center gap-2 text-ink-muted"
+            >
+              <span
+                className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                  chk.ok
+                    ? 'bg-sage text-white border-sage'
+                    : 'bg-paper border-rule-strong text-transparent'
+                }`}
+                aria-hidden="true"
+              >
+                <Check className="w-2.5 h-2.5" />
+              </span>
+              <span className={chk.ok ? 'text-ink font-medium' : ''}>
+                {chk.label}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <label className="flex items-start gap-2.5 text-xs leading-relaxed text-ink cursor-pointer max-w-3xl">
+          <input
+            type="checkbox"
+            checked={orderConsent}
+            onChange={(e) => setOrderConsent(e.target.checked)}
+            className="mt-1 accent-lapis shrink-0"
+          />
+          <span>{s.orderConsentLabel}</span>
+        </label>
+
+        {/* Clear 2-Step Automatic Delivery to Owner + WhatsApp Agreement Flow */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-surface border border-rule rounded-xl p-4 text-xs">
+          {[
+            {
+              step: '1',
+              done: Boolean(orderSubmitResult?.ok),
+              title:
+                lang === 'ar'
+                  ? 'إرسال الكتاب تلقائياً إلى المالك'
+                  : 'Auto-Send Book to Owner',
+              desc:
+                lang === 'ar'
+                  ? 'بضغطة واحدة يُرسل الموقع نسختك المخصّصة ورقم تواصلك مباشرة إلى المالك ليحتفظ بها جاهزة باسمك.'
+                  : 'One click automatically emails your personalized book and contact number directly to the owner.',
+            },
+            {
+              step: '2',
+              done: false,
+              title:
+                lang === 'ar'
+                  ? 'الاتفاق عبر واتساب ($10) والاستلام'
+                  : 'Agree on WhatsApp ($10) & Receive',
+              desc:
+                lang === 'ar'
+                  ? 'تتواصل مع المالك للاتفاق على الدفع ($10)، وبعد التأكيد يعيد إرسال الكتاب إليك مباشرة.'
+                  : 'Message the owner to agree on the $10 payment; once confirmed, they send the finished book straight to you.',
+            },
+          ].map((item) => (
+            <div
+              key={item.step}
+              className="bg-card border border-rule rounded-lg p-3.5 space-y-1"
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className={`w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 tabular-nums ${
+                    item.done
+                      ? 'bg-sage text-white'
+                      : 'bg-lapis-soft text-lapis border border-lapis/25'
+                  }`}
+                >
+                  {item.done ? <Check className="w-3 h-3" /> : item.step}
+                </span>
+                <span className="font-semibold text-ink">{item.title}</span>
+              </div>
+              <p className="text-[11px] leading-relaxed text-ink-muted ps-7">
+                {item.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {orderSubmitResult && (
+          <div
+            role="status"
+            className={`rounded-xl border px-4 py-3 text-xs leading-relaxed flex items-start gap-2.5 ${
+              orderSubmitResult.ok
+                ? 'bg-sage-soft border-sage/35 text-sage'
+                : 'bg-rose-soft border-rose-ink/30 text-rose-ink'
+            }`}
+          >
+            {orderSubmitResult.ok ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            )}
+            <span>{orderSubmitResult.message}</span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3 pt-2">
+          <button
+            type="button"
+            onClick={handleSubmitOrderToOwner}
+            disabled={!canSendOrder || orderSubmitting}
+            className={`inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white rounded-md transition-colors whitespace-nowrap ${
+              !canSendOrder || orderSubmitting
+                ? 'bg-lapis/45 cursor-not-allowed'
+                : 'bg-lapis hover:bg-lapis-hover cursor-pointer'
+            }`}
+          >
+            {orderSubmitting ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Send className="w-4 h-4" />
+            )}
+            <span>
+              {orderSubmitting
+                ? lang === 'ar'
+                  ? 'جاري إرسال طلبك للمالك...'
+                  : 'Sending order to owner...'
+                : orderSubmitResult?.ok
+                  ? lang === 'ar'
+                    ? 'تم إرسال الكتاب للمالك (إعادة إرسال)'
+                    : 'Sent to Owner (Send Again)'
+                  : lang === 'ar'
+                    ? '1. تأكيد الطلب وإرسال الكتاب للمالك'
+                    : '1. Submit Order & Send Book to Owner'}
+            </span>
+          </button>
+
+          {canSendOrder ? (
+            <a
+              href={whatsAppHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-md border transition-colors whitespace-nowrap ${
+                orderSubmitResult?.ok
+                  ? 'bg-sage text-white border-sage hover:opacity-95'
+                  : 'bg-card text-lapis border-lapis hover:bg-lapis-soft'
+              }`}
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>
+                {lang === 'ar'
+                  ? '2. فتح واتساب للاتفاق على الدفع ($10)'
+                  : '2. Open WhatsApp to Agree ($10)'}
+              </span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled
+              className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-md border border-rule bg-surface text-ink-subtle cursor-not-allowed whitespace-nowrap"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>
+                {lang === 'ar'
+                  ? '2. فتح واتساب للاتفاق على الدفع ($10)'
+                  : '2. Open WhatsApp to Agree ($10)'}
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleCopyOrder}
+            className="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium text-ink bg-paper border border-rule-strong hover:border-lapis rounded-md transition-colors whitespace-nowrap cursor-pointer"
+          >
+            {copied ? <Check className="w-4 h-4 text-sage" /> : <Copy className="w-4 h-4" />}
+            <span>{copied ? s.copiedOrderLabel : s.copyOrderBtn}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onExportComparison}
+            className="inline-flex items-center gap-2 px-3 py-3 text-xs font-medium text-ink-muted hover:text-lapis hover:underline whitespace-nowrap cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>
+              {lang === 'ar'
+                ? 'نسخة مقارنة مستقبلية (درجات فقط)'
+                : 'Future Comparison Snapshot (Scores Only)'}
+            </span>
+          </button>
+        </div>
+
+        <p className="text-xs text-ink-subtle leading-relaxed">
+          {lang === 'ar'
+            ? 'لا حاجة لتنزيل أي ملف: عند إرسال الطلب يصل كتابك المخصّص ورقم تواصلك تلقائياً إلى المالك، ثم يرسله لك بعد الاتفاق على الدفع ($10). للاستفسار قبل الطلب: '
+            : 'No file download required: submitting sends your personalized book and contact number automatically to the owner, who forwards it to you after agreeing on payment ($10). Questions: '}
+          <a
+            href={`https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+              lang === 'ar'
+                ? 'مرحباً، لديّ استفسار عن كتاب اكتشف ذاتك ($10).'
+                : 'Hello, I have a question about the Discover Yourself book ($10).',
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-lapis hover:underline"
+          >
+            {lang === 'ar' ? 'تواصل للاستفسار' : 'Ask on WhatsApp'}
+          </a>
+        </p>
+      </div>
+
+      {/* Safe local reset control */}
+      <div className="pt-4 border-t border-rule flex items-center justify-end">
+        {!confirmReset ? (
+          <button
+            type="button"
+            onClick={() => setConfirmReset(true)}
+            className="inline-flex items-center gap-1.5 text-xs text-rose-ink hover:underline cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>{s.resetBtn}</span>
+          </button>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onResetAll();
+                setConfirmReset(false);
+              }}
+              className="px-3 py-1.5 text-xs font-medium bg-rose-ink text-white rounded-md cursor-pointer"
+            >
+              {s.resetConfirm}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmReset(false)}
+              className="px-3 py-1.5 text-xs border border-rule rounded-md text-ink-muted cursor-pointer"
+            >
+              {s.cancelBtn}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

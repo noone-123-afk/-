@@ -1,0 +1,215 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #fbf9f5;
+  --color-surface: #f2efea;
+  --color-card: #ffffff;
+  --color-rule: #e4dfd6;
+  --color-rule-strong: #cfc7ba;
+  --color-ink: #181a1f;
+  --color-ink-muted: #555b65;
+  --color-ink-subtle: #737984;
+  --color-lapis: #1d3d6b;
+  --color-lapis-hover: #152e52;
+  --color-lapis-soft: #edf2f8;
+  --color-bronze: #8b6b3e;
+  --color-bronze-soft: #f5efe4;
+  --color-sage: #1b6b52;
+  --color-sage-soft: #ebf5f1;
+  --color-rose-ink: #8e3b46;
+  --color-rose-soft: #f8ecef;
+
+  --font-sans: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  --font-display-ar: "Amiri", Georgia, serif;
+  --font-display-en: "Fraunces", Georgia, serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-lapis);
+    outline-offset: 2px;
+  }
+}
+
+html[lang="ar"] .font-editorial {
+  font-family: var(--font-display-ar);
+  line-height: 1.45;
+}
+
+html[lang="en"] .font-editorial {
+  font-family: var(--font-display-en);
+  letter-spacing: -0.02em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.book-dropcap::first-letter {
+  font-family: var(--font-display-ar);
+  font-size: 2.75rem;
+  line-height: 0.9;
+  font-weight: 700;
+  color: var(--color-lapis);
+  padding-inline-end: 0.45rem;
+  float: inline-start;
+}
+
+html[lang="en"] .book-dropcap::first-letter {
+  font-family: var(--font-display-en);
+}
+
+/* Soft subtle paper shadow for the book page preview */
+.book-sheet {
+  box-shadow:
+    0 1px 2px rgba(24, 26, 31, 0.04),
+    0 14px 34px -16px rgba(24, 26, 31, 0.14);
+}
+
+/* Isolate numeric fractions (e.g. 3.00 / 5, 2 / 200) inside RTL layouts */
+.bidi-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
+
+/* Hide full 200-page print bundle during normal screen viewing */
+.print-book-root {
+  display: none;
+}
+
+/* Full 200-page & 9-page A4 Print Book Stylesheet — prevents RTL right-edge clipping */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 12mm 14mm 12mm;
+  }
+
+  html,
+  body {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #181a1f !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  #root,
+  main,
+  .print-host {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  .no-print,
+  header,
+  footer,
+  nav {
+    display: none !important;
+  }
+
+  .print-book-root {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .print-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 262mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    page-break-after: always;
+    break-after: page;
+    box-sizing: border-box !important;
+    position: relative;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .print-page > * {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .print-page table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+
+  .print-page th,
+  .print-page td,
+  .print-page p,
+  .print-page li,
+  .print-page h1,
+  .print-page h2,
+  .print-page h3 {
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+  }
+
+  .print-page svg,
+  .print-page img {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

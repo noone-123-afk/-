@@ -1,9 +1,9 @@
 import {
   EXPECTED_TURNSTILE_HOSTNAME,
-  RECIPIENT_EMAIL,
   SERVICE_NAME,
   buildSafePdfFilename,
   escapeHtml,
+  resolveRecipientEmail,
   sanitizeHeaderText,
   type ValidatedBookRequest,
 } from './validation.ts';
@@ -99,10 +99,12 @@ function resolveFromAddress(envValue: string | undefined): string {
 export async function sendBookEmailViaResend(params: {
   apiKey: string;
   fromEnv?: string;
+  ownerEmailEnv?: string;
   payload: ValidatedBookRequest;
 }): Promise<ResendSendResult> {
   const { payload } = params;
   const from = resolveFromAddress(params.fromEnv);
+  const recipient = resolveRecipientEmail(params.ownerEmailEnv);
   const safeNameHeader = sanitizeHeaderText(payload.name);
   const safeRequestId = sanitizeHeaderText(payload.requestId);
   const safeLanguage = sanitizeHeaderText(payload.language);
@@ -141,7 +143,7 @@ export async function sendBookEmailViaResend(params: {
       },
       body: JSON.stringify({
         from,
-        to: [RECIPIENT_EMAIL],
+        to: [recipient],
         subject,
         text: textBody,
         html: htmlBody,
@@ -190,14 +192,6 @@ export interface DiagnosticSendResult {
   error?: string;
 }
 
-function resolveDiagnosticRecipient(envEmail: string | undefined): string {
-  const cleaned = sanitizeHeaderText(envEmail ?? '');
-  if (cleaned && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
-    return cleaned;
-  }
-  return RECIPIENT_EMAIL;
-}
-
 export async function sendOwnerDiagnosticPdfViaResend(params: {
   apiKey: string;
   fromEnv?: string;
@@ -215,7 +209,7 @@ export async function sendOwnerDiagnosticPdfViaResend(params: {
   }
 
   const from = resolveFromAddress(params.fromEnv);
-  const recipient = resolveDiagnosticRecipient(params.ownerEmailEnv);
+  const recipient = resolveRecipientEmail(params.ownerEmailEnv);
   const probeId = `diag-${Date.now()}`;
 
   let response: Response;

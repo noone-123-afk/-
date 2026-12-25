@@ -9,6 +9,7 @@ import {
   type ScoringOutputJson,
 } from './extendedScoring.ts';
 import type { CrossChapterLedger } from './mergeEngine.ts';
+import { MAX_SLOT_WORDS } from './sixChapterOverrides.ts';
 
 export type SixChapterNumber = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -68,6 +69,7 @@ export interface SixChapterPack {
     no_clinical_diagnosis: boolean;
     flagged_diagnosis_terms: string[];
     ch1_origin_words_ar: number;
+    ch1_origin_words_active_lang: number;
     max_slot_words: number;
     word_budget_ok: boolean;
     all_six_chapters_ready: boolean;
@@ -75,7 +77,6 @@ export interface SixChapterPack {
 }
 
 const AXIS_ORDER: ExtendedAxisId[] = ['EC', 'EM', 'PR', 'TS', 'AB', 'DS'];
-const MAX_SLOT_WORDS = 180;
 
 function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
@@ -251,7 +252,7 @@ export function buildSixChapterPack(
   const top2: ExtendedAxisId = scoring.priority_ranking[1] ?? 'EM';
   const meta1 = EXTENDED_AXES_META[top1];
   const meta2 = EXTENDED_AXES_META[top2];
-  const oeSafe = !scoring.safety_gate.oe_flagged;
+  const oeSafe = !scoring.safety_gate.triggered;
   const oe1 = oeSafe ? sanitizeNote(notes, 'OE-1') : '';
   const oe2 = oeSafe ? sanitizeNote(notes, 'OE-2') : '';
   const oe3 = oeSafe ? sanitizeNote(notes, 'OE-3') : '';
@@ -355,12 +356,12 @@ export function buildSixChapterPack(
   const ch2OriginEn = `Indicators suggest you may have learned subtle early strategies to preserve safety${ec3Val !== null && ec3Val >= 4 ? ', such as “reading the room” before speaking (EC-3)' : ''}${em2Val !== null && em2Val >= 4 ? ' and tucking away emotional needs to avoid burdening others (EM-2)' : ''}. These patterns often form when early cues feel unpredictable, training the nervous system toward quiet anticipation as a smart protection.`;
   const ch2MissingSentenceAr = oe2
     ? `الجملة التي ذكرتَ أنك كنت تحتاج سماعها (OE-2): «${oe2}»${ch2Ev.length ? ` — وتتقاطع مع أبرز مؤشر نشأة ظاهر: ${ch2Ev.join('، ')}.` : '.'}`
-    : scoring.safety_gate.oe_flagged
+    : scoring.safety_gate.triggered
       ? scoring.safety_gate.referralMessage.ar
       : `تشير مؤشرات ${ch2Ev.join('، ') || 'EC / EM'} إلى حاجة مبكرة لجملة مطمئنة تقول: «لا بأس بأن تحتاج وتُعبّر بهدوء دون أن تفقد الأمان أو القبول».`;
   const ch2MissingSentenceEn = oe2
     ? `The sentence you wished to hear (OE-2): “${oe2}”${ch2Ev.length ? ` — echoing evidence cue: ${ch2Ev.join(', ')}.` : '.'}`
-    : scoring.safety_gate.oe_flagged
+    : scoring.safety_gate.triggered
       ? scoring.safety_gate.referralMessage.en
       : `Indicators (${ch2Ev.join(', ') || 'EC / EM'}) point gently toward an early missing reassurance: “It is safe to need support and speak honestly without losing belonging.”`;
   const ch2ActionAr = oe2
@@ -416,12 +417,7 @@ export function buildSixChapterPack(
   };
 
   // --- Chapter 3: تشريح ردود الفعل تحت الضغط ---
-  const ts2 = getNumericItem('TS-2', answers) ?? 0;
-  const ts4 = getNumericItem('TS-4', answers) ?? 0;
-  const ch3SafetyActive =
-    scoring.safety_gate.oe_flagged && (ts2 >= 4 || ts4 >= 4)
-      ? true
-      : scoring.safety_gate.triggered && scoring.safety_gate.oe_flagged;
+  const ch3SafetyActive = scoring.safety_gate.triggered;
   const ch3Ev = pickUnusedEvidence(scoring, ['TS', 'DS'], usedEvidence, ['TS-2', 'TS-4', 'TS-3', 'DS-2'], 2);
   const hsFlag = scoring.contradiction_flags.find((f) => f.code === 'high_stress_low_awareness');
   const ch3OriginAr = ch3SafetyActive
@@ -450,8 +446,8 @@ export function buildSixChapterPack(
     },
     feeds: ['TS', 'DS', 'OE-1'],
     forbidden: {
-      ar: 'إذا تفعّلت بوابة الأمان (TS-2/TS-4 مرتفعة مع إشارة ضائقة في OE-1)، يُستبدل التعمّق برسالة توجيه لمختص.',
-      en: 'If TS-2/TS-4 are very high alongside OE-1 distress cues, replace deep probing with a calm care referral.',
+      ar: 'إذا تفعّلت بوابة الأمان (safety_gate_triggered)، يُستبدل التعمّق برسالة توجيه لمختص وتُحجب النصوص المفتوحة.',
+      en: 'If the safety gate is triggered (safety_gate_triggered), replace deep probing with a calm care referral and hide open-ended notes.',
     },
     safety_gate_active: ch3SafetyActive,
     safety_referral: ch3SafetyActive ? scoring.safety_gate.referralMessage : undefined,
@@ -749,6 +745,7 @@ export function buildSixChapterPack(
       no_clinical_diagnosis: flaggedDiagnosisTerms.length === 0,
       flagged_diagnosis_terms: flaggedDiagnosisTerms,
       ch1_origin_words_ar: countWords(ch1OriginAr),
+      ch1_origin_words_active_lang: countWords(ch1OriginAr),
       max_slot_words: maxSlotWords,
       word_budget_ok: maxSlotWords <= MAX_SLOT_WORDS,
       all_six_chapters_ready: true,
@@ -783,7 +780,7 @@ export function buildSixChapterEditorialPrompt(
 
   const existingBlock =
     existingChapterText?.trim() || `{{EXISTING_CHAPTER_${chapterNumber}}}`;
-  const oeSafe = !scoringOutput.safety_gate.oe_flagged;
+  const oeSafe = !scoringOutput.safety_gate.triggered;
   const oeText = (key: 'OE-1' | 'OE-2' | 'OE-3'): string => {
     if (!oeSafe) {
       return '[مُحجب بواسطة بوابة الأمان — يُستبدل برسالة إحالة هادئة لمختص]';

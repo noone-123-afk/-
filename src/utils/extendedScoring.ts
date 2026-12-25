@@ -47,15 +47,7 @@ export interface ScoringOutputJson {
     disclaimer_required: true;
     original_non_proprietary_items: true;
   };
-  reverse_scored_items: (
-    | 'EC-5' | 'EC-6' | 'EC-7' | 'EC-9'
-    | 'EM-1' | 'EM-8' | 'EM-10'
-    | 'PR-8' | 'PR-10'
-    | 'TS-9'
-    | 'AB-8' | 'AB-10'
-    | 'DS-9'
-    | 'VL-3' | 'V-3'
-  )[];
+  reverse_scored_items: string[];
   axes: Record<ExtendedAxisId, AxisScoreResult>;
   validity: {
     idealization_index: number | null;
@@ -75,7 +67,7 @@ export interface ScoringOutputJson {
 }
 
 const AXIS_ORDER: ExtendedAxisId[] = ['EC', 'EM', 'PR', 'TS', 'AB', 'DS'];
-const REVERSE_ITEMS_LIST: ScoringOutputJson['reverse_scored_items'] = [
+const REVERSE_ITEMS_LIST: string[] = [
   'EC-5', 'EC-6', 'EC-7', 'EC-9',
   'EM-1', 'EM-8', 'EM-10',
   'PR-8', 'PR-10',
@@ -85,6 +77,19 @@ const REVERSE_ITEMS_LIST: ScoringOutputJson['reverse_scored_items'] = [
   'VL-3', 'V-3',
 ];
 const REVERSE_ITEMS = new Set<string>(REVERSE_ITEMS_LIST);
+const BATTERY_REVERSE_MAP = new Map<string, boolean>();
+for (const chapter of EXTENDED_BATTERY_CHAPTERS) {
+  for (const q of chapter.questions) {
+    BATTERY_REVERSE_MAP.set(q.id, Boolean(q.reverse));
+  }
+}
+
+const isReverseItem = (id: string, qReverse?: boolean): boolean => {
+  if (typeof qReverse === 'boolean') return qReverse;
+  const batteryReverse = BATTERY_REVERSE_MAP.get(id);
+  if (typeof batteryReverse === 'boolean') return batteryReverse;
+  return REVERSE_ITEMS.has(id);
+};
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -114,7 +119,7 @@ function getNumericScore(
 ): number | null {
   const val = answers[id];
   if (typeof val !== 'number' || val < 1 || val > 5) return null;
-  const shouldReverse = reverseOverride ?? REVERSE_ITEMS.has(id);
+  const shouldReverse = isReverseItem(id, reverseOverride);
   return shouldReverse ? 6 - val : val;
 }
 
@@ -132,7 +137,9 @@ function getValidityNumeric(
 ): number | null {
   const raw = getValidityRaw(idx, answers);
   if (typeof raw !== 'number' || raw < 1 || raw > 5) return null;
-  return idx === 3 ? 6 - raw : raw;
+  const key = `VL-${idx}`;
+  const shouldReverse = isReverseItem(key, BATTERY_REVERSE_MAP.get(key));
+  return shouldReverse ? 6 - raw : raw;
 }
 
 /**
@@ -205,7 +212,7 @@ export function computeExtendedScoring(
       : null;
 
   let inconsistency_count = 0;
-  const em2 = getNumericScore('EM-2', answers);
+  const em2 = getNumericScore('EM-2', answers, BATTERY_REVERSE_MAP.get('EM-2'));
   const vl3Rev = getValidityNumeric(3, answers); // already 6 - raw
   if (em2 !== null && vl3Rev !== null && Math.abs(em2 - vl3Rev) >= 2) {
     inconsistency_count += 1;
@@ -232,7 +239,7 @@ export function computeExtendedScoring(
 
   // AB no-help proxy (average of AB-4, AB-5, PR-6 if answered)
   const noHelpVals = ['AB-4', 'AB-5', 'PR-6']
-    .map((id) => getNumericScore(id, answers))
+    .map((id) => getNumericScore(id, answers, BATTERY_REVERSE_MAP.get(id)))
     .filter((v): v is number => v !== null);
   const abNoHelpProxy =
     noHelpVals.length > 0
@@ -301,8 +308,8 @@ export function computeExtendedScoring(
   // plus gentle lexical distress signal check in optional user notes.
   const safetyReasons: string[] = [];
   let oeFlagged = false;
-  const ts2 = getNumericScore('TS-2', answers);
-  const ts4 = getNumericScore('TS-4', answers);
+  const ts2 = getNumericScore('TS-2', answers, BATTERY_REVERSE_MAP.get('TS-2'));
+  const ts4 = getNumericScore('TS-4', answers, BATTERY_REVERSE_MAP.get('TS-4'));
   if (ts2 !== null && ts2 >= 4) {
     safetyReasons.push('TS-2 >= 4');
   }
@@ -369,6 +376,18 @@ export function computeExtendedScoring(
   // Suppress unused variable warnings while keeping clear references
   void ecMean;
 
+  const reverseScoredItems: string[] = [];
+  for (const ch of EXTENDED_BATTERY_CHAPTERS) {
+    for (const q of ch.questions) {
+      if (isReverseItem(q.id, q.reverse)) {
+        reverseScoredItems.push(q.id);
+      }
+    }
+  }
+  if (isReverseItem('V-3') && !reverseScoredItems.includes('V-3')) {
+    reverseScoredItems.push('V-3');
+  }
+
   return {
     meta: {
       assessment_version: '1.0.0',
@@ -376,7 +395,7 @@ export function computeExtendedScoring(
       disclaimer_required: true,
       original_non_proprietary_items: true,
     },
-    reverse_scored_items: REVERSE_ITEMS_LIST,
+    reverse_scored_items: reverseScoredItems,
     axes,
     validity: {
       idealization_index,

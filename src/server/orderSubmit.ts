@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { ALL_CHAPTERS } from '../data/chapters.ts';
 import { EXTENDED_AXES_META } from '../data/extendedBattery.ts';
 import type { Language, LikertValue } from '../types/platform.ts';
@@ -12,10 +13,11 @@ import {
   type SixChapterOverrides,
   type SixChapterSlotOverride,
 } from '../utils/sixChapterOverrides.ts';
+import type { StoredOwnerOrder } from './orderStore.ts';
 import {
-  RECIPIENT_EMAIL,
   SERVICE_NAME,
   escapeHtml,
+  resolveRecipientEmail,
   sanitizeHeaderText,
 } from './validation.ts';
 
@@ -56,11 +58,7 @@ function resolveFromAddress(envValue: string | undefined): string {
 }
 
 function resolveOwnerRecipient(envEmail: string | undefined): string {
-  const cleaned = sanitizeHeaderText(envEmail ?? '');
-  if (cleaned && EMAIL_REGEX.test(cleaned)) {
-    return cleaned;
-  }
-  return RECIPIENT_EMAIL;
+  return resolveRecipientEmail(envEmail);
 }
 
 function buildSafeWaLink(rawPhone: string, prefillText: string): string | null {
@@ -242,6 +240,7 @@ export function buildOwnerOrderPackage(payload: ValidatedOrderSubmit) {
 
   const bookHtml = buildCompactPrintHtml({
     fullName: payload.fullName,
+    customPhrase: payload.customPhrase || undefined,
     issueDate: payload.bookStartDate,
     chapters: ALL_CHAPTERS,
     pack: sixChapterPack,
@@ -285,10 +284,37 @@ export function buildOwnerOrderPackage(payload: ValidatedOrderSubmit) {
   };
 }
 
+export function toStoredOwnerOrder(
+  payload: ValidatedOrderSubmit,
+  pkg: ReturnType<typeof buildOwnerOrderPackage>,
+  dispatch: Pick<OrderEmailDispatchResult, 'ok' | 'error' | 'messageId'>,
+  options?: { submissionId?: string; submittedAt?: string },
+): StoredOwnerOrder {
+  return {
+    orderRef: pkg.orderRef,
+    ...(options?.submissionId ? { submissionId: options.submissionId } : {}),
+    submittedAt: options?.submittedAt ?? new Date().toISOString(),
+    language: payload.language,
+    fullName: payload.fullName,
+    customPhrase: payload.customPhrase,
+    deliveryMethod: payload.deliveryMethod,
+    contactInfo: payload.contactInfo,
+    bookStartDate: payload.bookStartDate,
+    answers: payload.answers,
+    notes: payload.notes,
+    answeredCount: pkg.answeredCount,
+    topAxesLabel: pkg.topAxesLabel,
+    safetyTriggered: pkg.safetyTriggered,
+    emailDelivered: dispatch.ok,
+    emailStatusNote: dispatch.ok ? (dispatch.messageId ?? dispatch.error) : dispatch.error,
+  };
+}
+
 export async function sendCustomerOrderToOwnerViaResend(params: {
   apiKey: string;
   fromEnv?: string;
   ownerEmailEnv?: string;
+  submissionId?: string;
   payload: ValidatedOrderSubmit;
 }): Promise<OrderEmailDispatchResult> {
   const pkg = buildOwnerOrderPackage(params.payload);
@@ -392,7 +418,9 @@ export async function sendCustomerOrderToOwnerViaResend(params: {
       headers: {
         Authorization: `Bearer ${params.apiKey}`,
         'Content-Type': 'application/json',
-        'Idempotency-Key': `discover-yourself:order:${pkg.orderRef}:${Date.now()}`,
+        'Idempotency-Key': params.submissionId
+          ? `discover-yourself:order:${pkg.orderRef}:${pkg.answeredCount}:${params.submissionId}`
+          : `discover-yourself:order:${pkg.orderRef}:${pkg.answeredCount}`,
       },
       body: JSON.stringify({
         from,
@@ -586,6 +614,7 @@ export async function sendBookToCustomerViaResend(params: {
   const finalPack = applySixChapterOverrides(basePack, payload.slotOverrides, payload.language);
   const bookHtml = buildCompactPrintHtml({
     fullName: payload.fullName,
+    customPhrase: payload.customPhrase || undefined,
     issueDate: payload.bookStartDate,
     chapters: ALL_CHAPTERS,
     pack: finalPack,
@@ -632,7 +661,10 @@ export async function sendBookToCustomerViaResend(params: {
       headers: {
         Authorization: `Bearer ${params.apiKey}`,
         'Content-Type': 'application/json',
-        'Idempotency-Key': `discover-yourself:customer:${orderRef}:${Date.now()}`,
+        'Idempotency-Key': `discover-yourself:customer:${orderRef}:${answeredCount}:${createHash('sha256')
+          .update(payload.recipientEmail.toLowerCase())
+          .digest('hex')
+          .slice(0, 12)}`,
       },
       body: JSON.stringify({
         from,

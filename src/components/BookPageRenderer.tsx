@@ -1654,7 +1654,7 @@ export function BookPageRenderer({
                   ? 'البصمة السردية الشخصية (OE-1 إلى OE-3)'
                   : 'Personal Narrative Fingerprint (OE-1 to OE-3)'}
               </div>
-              {extendedScoring.safety_gate.oe_flagged ? (
+              {extendedScoring.safety_gate.triggered ? (
                 <p className="bg-rose-soft border border-rose-ink/25 rounded-md p-3 text-rose-ink">
                   {extendedScoring.safety_gate.referralMessage[lang]}
                 </p>

@@ -12,6 +12,7 @@ import {
   type AxisBand,
   type ScoringOutputJson,
 } from './extendedScoring.ts';
+import { MAX_SLOT_WORDS } from './sixChapterOverrides.ts';
 
 export type InjectionSlotName = 'origin_bridge' | 'evidence_callout' | 'action_7d';
 
@@ -108,7 +109,6 @@ export interface MergedProfileResult {
 }
 
 const AXIS_ORDER: ExtendedAxisId[] = ['EC', 'EM', 'PR', 'TS', 'AB', 'DS'];
-const MAX_SLOT_WORDS = 180;
 
 export const MERGE_MANIFEST: MergeManifest = {
   keep_legacy_tests: true,

@@ -99,12 +99,15 @@ const SEMANTIC_LEGACY_ID: Record<SixChapterNumber, string> = {
  */
 export function buildCompactPrintHtml(params: {
   fullName: string;
+  customPhrase?: string;
   issueDate: string;
   chapters: ChapterDefinition[];
   pack: SixChapterPack;
 }): string {
-  const { fullName, issueDate, chapters, pack } = params;
+  const { fullName, customPhrase, issueDate, chapters, pack } = params;
   const userName = escapeHtml(fullName.trim() || 'القارئ الكريم');
+  const trimmedPhrase = (customPhrase ?? '').trim();
+  const safePhrase = trimmedPhrase ? escapeHtml(trimmedPhrase) : '';
   const safeDate = escapeHtml(issueDate);
   const safeBookId = escapeHtml(pack.final_ledger.book_id);
   const [top1, top2] = pack.top_two_axes;
@@ -227,7 +230,7 @@ export function buildCompactPrintHtml(params: {
       margin: 16mm 14mm 16mm 14mm;
       @bottom-center {
         content: counter(page);
-        font-family: 'Tajawal', sans-serif;
+        font-family: 'Tajawal', 'Segoe UI', 'Noto Naskh Arabic', Tahoma, Arial, sans-serif;
         font-size: 9.5pt;
         color: #777;
       }
@@ -242,7 +245,7 @@ export function buildCompactPrintHtml(params: {
       max-width: 100%;
       margin: 0;
       padding: 0;
-      font-family: 'Tajawal', sans-serif;
+      font-family: 'Tajawal', 'Segoe UI', 'Noto Naskh Arabic', Tahoma, Arial, sans-serif;
       color: var(--text-main);
       background: #e9e5dc;
       line-height: 1.8;
@@ -285,8 +288,9 @@ export function buildCompactPrintHtml(params: {
     .cover-badge { font-size: 9.5pt; letter-spacing: 0; color: #d8be8a; font-weight: 700; text-align: left; padding-top: 6px; }
     .cover-center { position: relative; z-index: 1; text-align: center; margin: auto; max-width: 100%; padding: 10mm 0; }
     .cover-art { width: 100%; max-width: 300px; margin: 14px auto 20px; border-radius: 16px; border: 1px solid rgba(201, 163, 95, 0.45); overflow: hidden; background: #142e35; }
-    .cover-title { font-family: 'Amiri', serif; font-size: 36pt; line-height: 1.25; margin: 0 0 8px 0; font-weight: 700; }
+    .cover-title { font-family: 'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', Georgia, serif; font-size: 36pt; line-height: 1.25; margin: 0 0 8px 0; font-weight: 700; }
     .cover-subtitle { font-size: 12.5pt; color: #d7e0e1; max-width: 85%; margin: 0 auto 14px; }
+    .cover-phrase { font-family: 'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', Georgia, serif; font-size: 13pt; line-height: 1.6; color: #e8cfa0; max-width: 82%; margin: 0 auto 14px; overflow-wrap: break-word; }
     .cover-recipient { display: inline-block; border-top: 1px solid rgba(201, 163, 95, 0.45); padding-top: 12px; margin-top: 8px; }
     .cover-recipient small { display: block; font-size: 9.5pt; color: #b7c4c6; margin-bottom: 4px; }
     .cover-recipient strong { font-size: 18pt; font-weight: 700; color: #ffffff; overflow-wrap: break-word; }
@@ -305,7 +309,7 @@ export function buildCompactPrintHtml(params: {
       position: relative;
       z-index: 1;
     }
-    .toc-title { font-family: 'Amiri', serif; font-size: 24pt; color: var(--primary); border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin: 0 0 24px 0; }
+    .toc-title { font-family: 'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', Georgia, serif; font-size: 24pt; color: var(--primary); border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin: 0 0 24px 0; }
     .toc-list { list-style: none; padding: 0; margin: 0; }
     .toc-item { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--border-soft); font-size: 11.5pt; }
     .toc-item strong { color: var(--primary); }
@@ -313,7 +317,7 @@ export function buildCompactPrintHtml(params: {
     .disclaimer-box { margin-top: 28px; background: var(--bg-soft); border-right: 4px solid var(--primary); padding: 14px 18px; font-size: 9.5pt; color: var(--text-muted); border-radius: 4px; }
     .chapter-header { margin-bottom: 14px; border-bottom: 1px solid var(--border-soft); padding-bottom: 10px; }
     .chapter-num { font-size: 9.5pt; font-weight: 700; color: var(--accent); margin-bottom: 4px; display: block; }
-    .chapter-title { font-family: 'Amiri', serif; font-size: 21pt; color: var(--primary); margin: 0; line-height: 1.35; overflow-wrap: break-word; }
+    .chapter-title { font-family: 'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', Georgia, serif; font-size: 21pt; color: var(--primary); margin: 0; line-height: 1.35; overflow-wrap: break-word; }
     p, li, td, th, div { overflow-wrap: break-word; word-wrap: break-word; }
     p { margin: 0 0 10px 0; text-align: justify; }
     .slot-origin { background: #faf9f6; border: 1px solid var(--border-soft); border-right: 4px solid var(--accent); padding: 12px 15px; margin: 12px 0; border-radius: 4px; break-inside: avoid; }
@@ -339,7 +343,7 @@ export function buildCompactPrintHtml(params: {
     .weeks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .week-card { background: #ffffff; border: 1px solid var(--border-soft); border-radius: 4px; padding: 8px 10px; font-size: 9.5pt; }
     .card-7d { border: 2px solid var(--primary); border-radius: 8px; padding: 18px 20px; background: var(--bg-soft); break-inside: avoid; margin-top: 12px; width: 100%; max-width: 100%; }
-    .card-7d h2 { font-family: 'Amiri', serif; color: var(--primary); margin: 0 0 12px 0; font-size: 18pt; border-bottom: 1px solid var(--accent); padding-bottom: 6px; }
+    .card-7d h2 { font-family: 'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', Georgia, serif; color: var(--primary); margin: 0 0 12px 0; font-size: 18pt; border-bottom: 1px solid var(--accent); padding-bottom: 6px; }
     .card-7d table { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 12px; font-size: 9.5pt; background: #ffffff; }
     .card-7d th, .card-7d td { border: 1px solid var(--border-soft); padding: 8px 9px; text-align: right; vertical-align: top; }
     .card-7d th { background: var(--primary); color: #ffffff; font-weight: 700; }
@@ -368,6 +372,7 @@ export function buildCompactPrintHtml(params: {
         padding: 0 !important;
         width: 100% !important;
         max-width: 100% !important;
+        overflow: visible !important;
       }
     }
   </style>
@@ -391,6 +396,7 @@ export function buildCompactPrintHtml(params: {
     <div class="cover-center">
       <h1 class="cover-title">خريطة الذات والنشأة</h1>
       <p class="cover-subtitle">قراءة منظّمة في جذور ردود الفعل، أنماط التعلّق، والمخططات الدفاعية المستخلصة من إجاباتك.</p>
+      ${safePhrase ? `<p class="cover-phrase">«${safePhrase}»</p>` : ''}
       <div class="cover-art" aria-hidden="true">
         <svg viewBox="0 0 360 220" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg">
           <defs>

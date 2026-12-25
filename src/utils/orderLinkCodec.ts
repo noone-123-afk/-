@@ -2,7 +2,8 @@ import { ALL_ASSESSMENT_CHAPTERS } from '../data/chapters.ts';
 import type { Language, LikertValue, UserState } from '../types/platform.ts';
 
 const CODEC_PREFIX = 'v1.';
-const MAX_CODE_LENGTH = 4096;
+const MAX_CODE_LENGTH = 8192;
+const MAX_EXTRA_KEYS = 60;
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 const CANONICAL_QUESTION_IDS: string[] = (() => {
@@ -82,10 +83,21 @@ function encodeAnswers(answers: Record<string, LikertValue>): {
   const packed = chars.join('').replace(/0+$/, '');
 
   const extra: Record<string, LikertValue> = {};
+  let extraCount = 0;
   for (const [k, v] of Object.entries(answers)) {
-    if (usedIds.has(k) || k.length > 40) continue;
+    if (extraCount >= MAX_EXTRA_KEYS) break;
+    if (
+      usedIds.has(k) ||
+      k.length > 40 ||
+      k === '__proto__' ||
+      k === 'constructor' ||
+      k === 'prototype'
+    ) {
+      continue;
+    }
     if (v === 'skip' || v === 1 || v === 2 || v === 3 || v === 4 || v === 5) {
       extra[k] = v;
+      extraCount += 1;
     }
   }
   return { packed, extra };
@@ -108,11 +120,21 @@ function decodeAnswers(
     else if (ch === '5') out[id] = 5;
   }
 
+  let extraCount = 0;
   if (extra && typeof extra === 'object' && !Array.isArray(extra)) {
     for (const [k, v] of Object.entries(extra as Record<string, unknown>)) {
-      if (k.length > 40) continue;
+      if (extraCount >= MAX_EXTRA_KEYS) break;
+      if (
+        k.length > 40 ||
+        k === '__proto__' ||
+        k === 'constructor' ||
+        k === 'prototype'
+      ) {
+        continue;
+      }
       if (v === 'skip' || v === 1 || v === 2 || v === 3 || v === 4 || v === 5) {
         out[k] = v;
+        extraCount += 1;
       }
     }
   }

@@ -61,6 +61,14 @@ export function sanitizeHeaderText(input: string): string {
   return input.replace(/[\r\n\u0000-\u001F\u007F]+/g, ' ').trim();
 }
 
+export function resolveRecipientEmail(envEmail?: string): string {
+  const cleaned = sanitizeHeaderText(envEmail ?? '');
+  if (cleaned && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+    return cleaned;
+  }
+  return RECIPIENT_EMAIL;
+}
+
 export function buildSafePdfFilename(requestId: string): string {
   const safeId = requestId
     .replace(/[^A-Za-z0-9_-]/g, '-')
@@ -172,7 +180,12 @@ export function validateSendBookPayload(
 
   const cleanBase64 = extractStrictPdfBase64(body.pdfBase64);
   if (!cleanBase64) {
-    return { ok: false, status: 400, error: 'Invalid base64 PDF payload.' };
+    return {
+      ok: false,
+      status: 400,
+      error:
+        'Invalid base64 PDF payload. Ensure a valid application/pdf data URI or raw base64 string.',
+    };
   }
   if (cleanBase64.length > maxBase64Len) {
     return { ok: false, status: 413, error: 'PDF exceeds the maximum allowed size.' };

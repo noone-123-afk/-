@@ -67,6 +67,7 @@ import { scoreChapter, suggestBookPhrase } from '../utils/scoring';
 
 interface ServerInboxOrder {
   orderRef: string;
+  submissionId?: string;
   submittedAt: string;
   language: Language;
   fullName: string;
@@ -865,15 +866,18 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
     applyActiveQueueItem(item);
   };
 
-  const handleDeleteInboxOrder = async (orderRef: string) => {
+  const getInboxOrderKey = (order: ServerInboxOrder) =>
+    order.submissionId ? `${order.orderRef}:${order.submissionId}` : order.orderRef;
+
+  const handleDeleteInboxOrder = async (orderKey: string) => {
     if (!token) return;
     try {
-      const resp = await fetch(`/api/owner/orders/${encodeURIComponent(orderRef)}`, {
+      const resp = await fetch(`/api/owner/orders/${encodeURIComponent(orderKey)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
       if (resp.ok) {
-        setInboxOrders((prev) => prev.filter((o) => o.orderRef !== orderRef));
+        setInboxOrders((prev) => prev.filter((o) => getInboxOrderKey(o) !== orderKey));
       }
     } catch {
       // Ignore network hiccup safely
@@ -1192,7 +1196,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
             <div className="divide-y divide-rule">
               {inboxOrders.map((entry) => (
                 <div
-                  key={entry.orderRef}
+                  key={getInboxOrderKey(entry)}
                   className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
                 >
                   <div className="space-y-0.5 min-w-0">
@@ -1239,7 +1243,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDeleteInboxOrder(entry.orderRef)}
+                      onClick={() => handleDeleteInboxOrder(getInboxOrderKey(entry))}
                       aria-label={lang === 'ar' ? 'حذف من الصندوق' : 'Remove from inbox'}
                       className="p-1.5 text-ink-subtle hover:text-rose-ink rounded-md border border-rule cursor-pointer"
                     >
@@ -1924,7 +1928,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
                 <div className="space-y-1">
                   <div className="text-xs font-medium text-bronze tabular-nums">
                     six_chapter_pack.json · Top 2 Axes: {sixChapterPack.top_two_axes.join(' + ')} · Ch1:{' '}
-                    {sixChapterPack.qa.ch1_origin_words_ar}w
+                    {sixChapterPack.qa.ch1_origin_words_active_lang ?? sixChapterPack.qa.ch1_origin_words_ar}w
                   </div>
                   <h2 className="font-editorial text-xl font-bold text-ink">
                     {lang === 'ar'

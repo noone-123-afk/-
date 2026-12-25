@@ -1,8 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { OwnerAuthService } from './src/server/ownerAuth.ts';
+import { OwnerAuthService, type SessionPersistenceAdapter } from './src/server/ownerAuth.ts';
 import { EphemeralRateLimiter } from './src/server/rateLimit.ts';
 import {
   sendBookEmailViaResend,
@@ -13,16 +14,21 @@ import {
   buildOwnerOrderPackage,
   sendBookToCustomerViaResend,
   sendCustomerOrderToOwnerViaResend,
+  toStoredOwnerOrder,
   validateOrderSubmitPayload,
   validateOwnerCustomerSendPayload,
 } from './src/server/orderSubmit.ts';
-import { OwnerOrderStore } from './src/server/orderStore.ts';
+import {
+  OwnerOrderStore,
+  createEncryptedFileOrderAdapter,
+  type OrderPersistenceAdapter,
+} from './src/server/orderStore.ts';
 import {
   ALLOWED_ORIGIN,
-  RECIPIENT_EMAIL,
   SERVICE_NAME,
   maxJsonBodyBytesForPdf,
   resolveMaxPdfBytes,
+  resolveRecipientEmail,
   validateSendBookPayload,
 } from './src/server/validation.ts';
 
@@ -35,6 +41,8 @@ export interface ServerConfig {
   resendFromEmail?: string;
   rateLimitMaxRequests?: number;
   rateLimitWindowMs?: number;
+  orderStoreAdapter?: OrderPersistenceAdapter;
+  sessionStoreAdapter?: SessionPersistenceAdapter;
 }
 
 function normalizeRemoteIp(rawIp: string | undefined): string | undefined {
@@ -83,8 +91,20 @@ export function createApp(customConfig?: ServerConfig) {
     maxRequests: 10,
     windowMs: 15 * 60 * 1000, // Guard owner-triggered customer delivery emails
   });
-  const ownerAuth = new OwnerAuthService();
-  const orderStore = new OwnerOrderStore();
+  const envOrderStorePath = (process.env.OWNER_ORDERS_STORE_PATH ?? '').trim();
+  const envOrderStoreSecret = (process.env.OWNER_STORE_SECRET ?? '').trim();
+  const defaultOrderAdapter =
+    !customConfig?.orderStoreAdapter &&
+    envOrderStorePath.length > 0 &&
+    envOrderStoreSecret.length >= 16
+      ? createEncryptedFileOrderAdapter(envOrderStorePath, envOrderStoreSecret)
+      : undefined;
+  const ownerAuth = new OwnerAuthService({
+    sessionStore: customConfig?.sessionStoreAdapter,
+  });
+  const orderStore = new OwnerOrderStore(
+    customConfig?.orderStoreAdapter ?? defaultOrderAdapter,
+  );
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -217,6 +237,7 @@ export function createApp(customConfig?: ServerConfig) {
       const emailResult = await sendBookEmailViaResend({
         apiKey: config.resendApiKey,
         fromEnv: config.resendFromEmail,
+        ownerEmailEnv: process.env.OWNER_ALERT_EMAIL,
         payload: validation.data,
       });
 
@@ -255,6 +276,7 @@ export function createApp(customConfig?: ServerConfig) {
     }
     const config = getConfig();
     const configuredOwnerEmail = (process.env.OWNER_ALERT_EMAIL ?? '').trim();
+    const resolvedRecipient = resolveRecipientEmail(process.env.OWNER_ALERT_EMAIL);
     const configuredFrom = (config.resendFromEmail ?? '').trim();
     res.status(200).json({
       ok: true,
@@ -263,7 +285,7 @@ export function createApp(customConfig?: ServerConfig) {
         emailConfigured: Boolean(config.resendApiKey),
         fromConfigured: Boolean(configuredFrom),
         ownerEmailConfigured: Boolean(configuredOwnerEmail),
-        recipientEmail: configuredOwnerEmail || RECIPIENT_EMAIL,
+        recipientEmail: resolvedRecipient,
       },
     });
   });
@@ -274,7 +296,7 @@ export function createApp(customConfig?: ServerConfig) {
       return;
     }
     const rawRef = typeof req.params.orderRef === 'string' ? req.params.orderRef.trim() : '';
-    if (!rawRef || rawRef.length > 64) {
+    if (!rawRef || rawRef.length > 120) {
       res.status(400).json({ ok: false, error: 'Invalid order reference.' });
       return;
     }
@@ -427,28 +449,21 @@ export function createApp(customConfig?: ServerConfig) {
       }
 
       const pkg = buildOwnerOrderPackage(validation.data);
+      const submissionId = randomUUID();
       const savedAt = new Date().toISOString();
-      orderStore.save({
-        orderRef: pkg.orderRef,
-        submittedAt: savedAt,
-        language: validation.data.language,
-        fullName: validation.data.fullName,
-        customPhrase: validation.data.customPhrase,
-        deliveryMethod: validation.data.deliveryMethod,
-        contactInfo: validation.data.contactInfo,
-        bookStartDate: validation.data.bookStartDate,
-        answers: validation.data.answers,
-        notes: validation.data.notes,
-        answeredCount: pkg.answeredCount,
-        topAxesLabel: pkg.topAxesLabel,
-        safetyTriggered: pkg.safetyTriggered,
-        emailDelivered: false,
-      });
+      const storeKey = orderStore.save(
+        toStoredOwnerOrder(
+          validation.data,
+          pkg,
+          { ok: false },
+          { submissionId, submittedAt: savedAt },
+        ),
+      );
 
       const config = getConfig();
       if (!config.resendApiKey) {
         orderStore.updateEmailStatus(
-          pkg.orderRef,
+          storeKey,
           false,
           'RESEND_API_KEY not configured on server',
         );
@@ -468,11 +483,12 @@ export function createApp(customConfig?: ServerConfig) {
         apiKey: config.resendApiKey,
         fromEnv: config.resendFromEmail,
         ownerEmailEnv: process.env.OWNER_ALERT_EMAIL,
+        submissionId,
         payload: validation.data,
       });
 
       if (!result.ok) {
-        orderStore.updateEmailStatus(pkg.orderRef, false, result.error);
+        orderStore.updateEmailStatus(storeKey, false, result.error);
         res.status(200).json({
           ok: true,
           orderRef: result.orderRef,
@@ -485,7 +501,7 @@ export function createApp(customConfig?: ServerConfig) {
         return;
       }
 
-      orderStore.updateEmailStatus(pkg.orderRef, true, result.messageId);
+      orderStore.updateEmailStatus(storeKey, true, result.messageId);
       res.status(200).json({
         ok: true,
         orderRef: result.orderRef,
@@ -506,13 +522,16 @@ export function createApp(customConfig?: ServerConfig) {
 
   return {
     app,
+    hydrate: async () => {
+      await Promise.all([orderStore.hydrate(), ownerAuth.hydrateSessions()]);
+    },
     dispose: () => {
       rateLimiter.dispose();
       diagnosticLimiter.dispose();
       orderSubmitLimiter.dispose();
       ownerCustomerSendLimiter.dispose();
       ownerAuth.dispose();
-      orderStore.clear();
+      orderStore.dispose();
     },
   };
 }
@@ -543,8 +562,9 @@ const isDirectRun = process.argv[1]
 
 if (isDirectRun) {
   const port = Number.parseInt(process.env.PORT ?? '3000', 10) || 3000;
-  const { app, dispose } = createApp();
-  mountFrontend(app)
+  const { app, hydrate, dispose } = createApp();
+  hydrate()
+    .then(() => mountFrontend(app))
     .then(() => {
       const server = app.listen(port, '0.0.0.0', () => {
         console.log(`${SERVICE_NAME} listening on port ${port}`);

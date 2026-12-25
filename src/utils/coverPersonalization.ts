@@ -232,7 +232,8 @@ export interface CoverNameValidationResult {
 }
 
 const SENSITIVE_EMAIL_REGEX = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
-const SENSITIVE_URL_REGEX = /(https?:\/\/|www\.|[a-z0-9-]+\.(com|net|org|io|me|info)\b)/i;
+const SENSITIVE_URL_REGEX =
+  /(https?:\/\/|www\.|[a-z0-9-]+\.(com|net|org|io|me|info|co|app|dev|ai|ly|gg|sa|jo|ae)\b)/i;
 const ARABIC_DIGITS_MAP: Record<string, string> = {
   '٠': '0',
   '١': '1',

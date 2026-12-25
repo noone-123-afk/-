@@ -14,7 +14,7 @@ export type SixChapterOverrides = Partial<
   Record<SixChapterNumber, SixChapterSlotOverride>
 >;
 
-const MAX_SLOT_WORDS = 180;
+export const MAX_SLOT_WORDS = 180;
 
 function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
@@ -54,7 +54,17 @@ export function applySixChapterOverrides(
   lang: Language,
 ): SixChapterPack {
   if (countTotalOverriddenSlots(overrides) === 0) {
-    return pack;
+    const activeWords = countWords(pack.chapters[1].origin_bridge.text[lang]);
+    if (pack.qa.ch1_origin_words_active_lang === activeWords) {
+      return pack;
+    }
+    return {
+      ...pack,
+      qa: {
+        ...pack.qa,
+        ch1_origin_words_active_lang: activeWords,
+      },
+    };
   }
 
   const nextChapters = { ...pack.chapters };
@@ -128,6 +138,7 @@ export function applySixChapterOverrides(
     qa: {
       ...pack.qa,
       ch1_origin_words_ar: countWords(nextChapters[1].origin_bridge.text.ar),
+      ch1_origin_words_active_lang: countWords(nextChapters[1].origin_bridge.text[lang]),
       max_slot_words: maxSlotWords,
       word_budget_ok: maxSlotWords <= MAX_SLOT_WORDS,
     },

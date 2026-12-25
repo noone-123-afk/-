@@ -102,6 +102,26 @@ export function scoreChapter(
   };
 }
 
+/**
+ * Weighted overall chapter score using each scored subscale's answeredCount
+ * so smaller subscales do not outweigh larger ones. Keeps `scoreChapter().overallScore`
+ * unchanged for backward compatibility.
+ */
+export function scoreChapterWeighted(
+  chapter: ChapterDefinition,
+  answers: Record<string, LikertValue>,
+): number | null {
+  let sum = 0;
+  let count = 0;
+  for (const s of scoreChapter(chapter, answers).subscaleScores) {
+    if (s.score !== null && s.answeredCount > 0) {
+      sum += s.score * s.answeredCount;
+      count += s.answeredCount;
+    }
+  }
+  return count > 0 ? Math.round(sum / count) : null;
+}
+
 export function suggestBookPhrase(
   chapters: ChapterDefinition[],
   scores: Record<string, ChapterScore>,

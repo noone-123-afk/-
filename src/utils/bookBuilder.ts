@@ -25,8 +25,8 @@ export function build200PageBook(chapters: ChapterDefinition[]): BookPage[] {
   });
   push({
     kind: 'disclaimer',
-    runningTitle: { ar: 'ملاحظة علمية وخصوصية', en: 'Scientific & Privacy Notice' },
-    title: { ar: 'إخلاء المسؤولية العلمية وحدود الأداة', en: 'Methodological Scope & Care Disclaimer' },
+    runningTitle: { ar: 'إخلاء المسؤولية والخصوصية', en: 'Guidance Scope & Privacy' },
+    title: { ar: 'إخلاء المسؤولية العلمية والحدود الإرشادية', en: 'Scientific Disclaimer & Guidance Boundaries' },
   });
   push({
     kind: 'dedication',
@@ -35,19 +35,19 @@ export function build200PageBook(chapters: ChapterDefinition[]): BookPage[] {
   });
   push({
     kind: 'guide',
-    runningTitle: { ar: 'دليل القراءة', en: 'How to Read This Book' },
-    title: { ar: 'كيف تقرأ هذا الكتاب وتستفيد منه', en: 'How to Read & Work With This Monograph' },
+    runningTitle: { ar: 'دليل القراءة', en: 'Reading Guide' },
+    title: { ar: 'دليل القراءة وهيكل الكتاب', en: 'Reading Guide & Book Structure' },
   });
   push({
     kind: 'toc',
     runningTitle: { ar: 'فهرس الكتاب', en: 'Table of Contents' },
-    title: { ar: 'فهرس المحتويات — الجزء الأول (المجالات الأساسية)', en: 'Table of Contents — Part I (Core Domains)' },
+    title: { ar: 'فهرس المحتويات — الجزء الأول (الفصول 1–5)', en: 'Table of Contents — Part I (Chapters 1–5)' },
     sliceIndex: 0,
   });
   push({
     kind: 'toc',
     runningTitle: { ar: 'فهرس الكتاب', en: 'Table of Contents' },
-    title: { ar: 'فهرس المحتويات — الجزء الثاني (مسار التطور والخاتمة)', en: 'Table of Contents — Part II (Development & Closing)' },
+    title: { ar: 'فهرس المحتويات — الجزء الثاني (الفصول 6–9 والخاتمة)', en: 'Table of Contents — Part II (Chapters 6–9 & Closing)' },
     sliceIndex: 1,
   });
   push({

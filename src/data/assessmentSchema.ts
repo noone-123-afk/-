@@ -1,5 +1,5 @@
-import { EXTENDED_BATTERY_CHAPTERS } from './extendedBattery';
-import type { BilingualText, ExtendedAxisId } from '../types/platform';
+import { EXTENDED_BATTERY_CHAPTERS } from './extendedBattery.ts';
+import type { BilingualText, ExtendedAxisId } from '../types/platform.ts';
 
 export type BookSlotKind =
   | 'origin_bridge'
@@ -85,38 +85,38 @@ export const ASSESSMENT_SCHEMA: AssessmentSchemaJson = {
 export const OE_QUESTIONS: OpenEndedQuestion[] = [
   {
     id: 'OE-1',
-    label: { ar: 'موقف متكرر', en: 'Recurring Moment' },
+    label: { ar: 'تكرار الاستجابة', en: 'Recurring Response' },
     prompt: {
-      ar: 'اذكر موقفاً واحداً تكرر معك خلال السنة الماضية شعرت فيه أن رد فعلك كان أكبر من الحجم الفعلي للموقف.',
-      en: 'Describe one situation from the past year where your reaction felt stronger than the event itself.',
+      ar: 'اذكر موقفاً واحداً تكرر معك خلال العام الماضي شعرت فيه بأن رد فعلك كان أكبر من حجم الموقف؛ ما الذي كان يحاول حماية نفسه داخلك؟',
+      en: 'Recall one recurring moment from the past year where your reaction felt larger than the event itself; what inside you was trying to stay protected?',
     },
     placeholder: {
-      ar: 'مثال: توترتُ فجأة عند تأخر ردّ قصير رغم أنني أعرف انشغال الطرف الآخر…',
-      en: 'e.g., I tensed up over a delayed short reply even though I knew they were busy…',
+      ar: 'مثال: توترتُ عند تأخر رد قصير، وربما كان بداخلي خوف من الإهمال أو الرفض…',
+      en: 'e.g., I tensed up over a delayed reply; perhaps a part of me was protecting against feeling ignored…',
     },
   },
   {
     id: 'OE-2',
-    label: { ar: 'الجملة المفقودة', en: 'The Missing Sentence' },
+    label: { ar: 'الجملة الغائبة', en: 'The Missing Sentence' },
     prompt: {
-      ar: 'ما الجملة التي كنت تتمنى سماعها في طفولتك عندما تخطئ أو تتعب؟',
-      en: 'What sentence did you most wish to hear in childhood when you made a mistake or felt exhausted?',
+      ar: 'ما الجملة التي كنت تتمنى سماعها في طفولتك أو دراستك عندما تخطئ أو تتعب، وكيف يمكنك صياغتها لنفسك اليوم بواقعية؟',
+      en: 'What sentence did you wish to hear in childhood or school when you made a mistake or felt tired, and how might you say it to yourself realistically today?',
     },
     placeholder: {
-      ar: 'مثال: «لا بأس، تعال نتحدث ونفهم ما حدث بهدوء»…',
-      en: 'e.g., “It’s okay—let’s slow down and figure this out together”…',
+      ar: 'مثال: «لا بأس أن تتعثر؛ سنتعلّم بهدوء دون قسوة»…',
+      en: 'e.g., “It is okay to stumble; we can learn calmly without harshness”…',
     },
   },
   {
     id: 'OE-3',
-    label: { ar: 'الحد الفاصل', en: 'The Boundary Line' },
+    label: { ar: 'الحدود والوضوح', en: 'Boundaries & Clarity' },
     prompt: {
-      ar: 'متى تقول "نعم" وأنت تقصد "لا"؟',
-      en: 'When do you find yourself saying “yes” while inwardly meaning “no”?',
+      ar: 'متى تقول «نعم» وأنت تقصد «لا»؟ وما أول خطوة صغيرة ومهذبة يمكن أن تجرّبها لتوضيح حدّك؟',
+      en: 'When do you say “yes” while meaning “no”? What is one small, polite step you could try to clarify your boundary?',
     },
     placeholder: {
-      ar: 'مثال: عندما يطلب مني قريب خدمة وقت تعبي وأخاف أن أبدو قاسياً…',
-      en: 'e.g., When someone close asks for help while I’m drained and I fear seeming unkind…',
+      ar: 'مثال: عندما أكون متعباً؛ يمكنني أن أقول: «أحتاج لمراجعة وقتي قبل الرد عليك»…',
+      en: 'e.g., When I am drained; I could try: “Let me check my energy and get back to you”…',
     },
   },
 ];

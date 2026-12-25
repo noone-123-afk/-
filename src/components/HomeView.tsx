@@ -434,8 +434,8 @@ export function HomeView({
             <div className="space-y-2 max-w-2xl">
               <div className="text-xs font-medium text-bronze">
                 {lang === 'ar'
-                  ? 'إضافة جديدة · بنود أصلية غير منسوخة (41 بنداً)'
-                  : 'New Addition · Original Non-Proprietary Items (41 Items)'}
+                  ? 'إضافة جديدة · بنود أصلية غير منسوخة (64 بنداً)'
+                  : 'New Addition · Original Non-Proprietary Items (64 Items)'}
               </div>
               <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-ink">
                 {lang === 'ar'
@@ -490,7 +490,7 @@ export function HomeView({
               className="text-start border-t border-rule pt-3 space-y-1 hover:border-lapis transition-colors cursor-pointer sm:col-span-2"
             >
               <div className="flex items-center justify-between text-bronze tabular-nums">
-                <span className="font-semibold">V-1 — V-4</span>
+                <span className="font-semibold">VL-1 — VL-4</span>
                 <span>{scores['ext-validity']?.completionPercent ?? 0}%</span>
               </div>
               <div className="font-editorial text-base font-bold text-ink">

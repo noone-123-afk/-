@@ -174,8 +174,8 @@ export function ParadoxTeaserCard({
             >
               <span>
                 {lang === 'ar'
-                  ? 'ابدأ البطارية الموسّعة (41 بنداً)'
-                  : 'Start Extended Battery (41 Items)'}
+                  ? 'ابدأ البطارية الموسّعة (64 بنداً)'
+                  : 'Start Extended Battery (64 Items)'}
               </span>
               <DirArrow className="w-3.5 h-3.5" />
             </button>

@@ -247,7 +247,22 @@ export async function sendOwnerDiagnosticPdfViaResend(params: {
   }
 
   if (!response.ok) {
-    return { ok: false, error: `Resend rejected request (HTTP ${response.status}).` };
+    let detail = `Resend rejected request (HTTP ${response.status}).`;
+    try {
+      const errBody = (await response.json()) as { message?: unknown; name?: unknown };
+      const msg =
+        typeof errBody.message === 'string'
+          ? sanitizeHeaderText(errBody.message).slice(0, 220)
+          : typeof errBody.name === 'string'
+            ? sanitizeHeaderText(errBody.name).slice(0, 80)
+            : '';
+      if (msg) {
+        detail = `HTTP ${response.status}: ${msg}`;
+      }
+    } catch {
+      // Keep status-only error message
+    }
+    return { ok: false, error: detail };
   }
 
   try {

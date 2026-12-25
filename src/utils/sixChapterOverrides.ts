@@ -1,8 +1,8 @@
-import type { Language } from '../types/platform';
+import type { Language } from '../types/platform.ts';
 import type {
   SixChapterNumber,
   SixChapterPack,
-} from './sixChapterBlueprint';
+} from './sixChapterBlueprint.ts';
 
 export interface SixChapterSlotOverride {
   origin_bridge?: string;

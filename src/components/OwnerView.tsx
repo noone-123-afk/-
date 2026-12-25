@@ -5,12 +5,15 @@ import {
   ChevronRight,
   Copy,
   Download,
+  Inbox,
   LogOut,
   Mail,
   MessageCircle,
   Printer,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 import { BookPageRenderer } from './BookPageRenderer';
 import { CompactSixChapterBook } from './CompactSixChapterBook';
@@ -56,7 +59,36 @@ import {
   type SixChapterSlotOverride,
 } from '../utils/sixChapterOverrides';
 import { buildCompactPrintHtml } from '../utils/exportCompactHtml';
+import {
+  decodeOrderLinkCode,
+  readOrderCodeFromHash,
+} from '../utils/orderLinkCodec';
 import { scoreChapter, suggestBookPhrase } from '../utils/scoring';
+
+interface ServerInboxOrder {
+  orderRef: string;
+  submittedAt: string;
+  language: Language;
+  fullName: string;
+  customPhrase: string;
+  deliveryMethod: 'whatsapp' | 'email';
+  contactInfo: string;
+  bookStartDate: string;
+  answers: Record<string, LikertValue>;
+  notes: Record<string, string>;
+  answeredCount: number;
+  topAxesLabel: string;
+  safetyTriggered: boolean;
+  emailDelivered: boolean;
+  emailStatusNote?: string;
+}
+
+interface OwnerMailConfig {
+  emailConfigured: boolean;
+  fromConfigured: boolean;
+  ownerEmailConfigured: boolean;
+  recipientEmail: string;
+}
 
 interface OwnerViewProps {
   lang: Language;
@@ -115,10 +147,11 @@ function sanitizeImportedOrder(raw: unknown): UserState | null {
   };
 }
 
-function buildSafeCustomerWhatsAppUrl(rawPhone: string): string | null {
+function buildSafeCustomerWhatsAppUrl(rawPhone: string, prefillText?: string): string | null {
   const digits = rawPhone.replace(/\D/g, '');
   if (digits.length < 8 || digits.length > 16) return null;
-  return `https://wa.me/${digits}`;
+  const query = prefillText ? `?text=${encodeURIComponent(prefillText)}` : '';
+  return `https://wa.me/${digits}${query}`;
 }
 
 function buildSafeMailtoUrl(rawEmail: string, subject: string): string | null {
@@ -178,6 +211,121 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
     ok: boolean;
     message: string;
   } | null>(null);
+  const [inboxOrders, setInboxOrders] = useState<ServerInboxOrder[]>([]);
+  const [inboxLoading, setInboxLoading] = useState(false);
+  const [inboxError, setInboxError] = useState('');
+  const [mailConfig, setMailConfig] = useState<OwnerMailConfig | null>(null);
+  const [pendingLinkOrder, setPendingLinkOrder] = useState<UserState | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const code = readOrderCodeFromHash(window.location.hash);
+    return code ? decodeOrderLinkCode(code) : null;
+  });
+  const [linkOrderNotice, setLinkOrderNotice] = useState<string>('');
+  const [customerEmailTarget, setCustomerEmailTarget] = useState('');
+  const [sendingToCustomer, setSendingToCustomer] = useState(false);
+  const [customerSendStatus, setCustomerSendStatus] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setCustomerSendStatus(null);
+    if (orderData?.deliveryMethod === 'email' && orderData.contactInfo) {
+      setCustomerEmailTarget(orderData.contactInfo);
+    } else {
+      setCustomerEmailTarget('');
+    }
+  }, [orderData?.contactInfo, orderData?.deliveryMethod, orderData?.fullName]);
+
+  const handleSendBookToCustomerEmail = async () => {
+    if (!token || !orderData || sendingToCustomer) return;
+    const targetEmail = customerEmailTarget.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+      setCustomerSendStatus({
+        ok: false,
+        message:
+          lang === 'ar'
+            ? 'أدخل بريداً إلكترونياً صحيحاً للعميل أولاً.'
+            : 'Please enter a valid customer email address first.',
+      });
+      return;
+    }
+    setSendingToCustomer(true);
+    setCustomerSendStatus(null);
+    try {
+      const resp = await fetch('/api/owner/send-to-customer', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          recipientEmail: targetEmail,
+          language: reviewLang,
+          fullName: orderData.fullName,
+          customPhrase: orderData.customPhrase,
+          bookStartDate: orderData.bookStartDate,
+          answers: orderData.answers,
+          notes: orderData.notes,
+          slotOverrides,
+        }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        orderRef?: string;
+        recipientEmail?: string;
+        code?: string;
+        error?: string;
+      };
+      if (!resp.ok || !data.ok) {
+        setCustomerSendStatus({
+          ok: false,
+          message:
+            data.code === 'EMAIL_NOT_CONFIGURED'
+              ? lang === 'ar'
+                ? 'تعذّر الإرسال: مفتاح RESEND_API_KEY غير مضاف على الخادم بعد. يمكنك فتح تطبيق البريد أدناه وإرفاق الكتاب يدوياً.'
+                : 'RESEND_API_KEY is not configured on the server yet. Use your email client button below to attach the book manually.'
+              : lang === 'ar'
+                ? `فشل إرسال البريد للعميل: ${data.error ?? resp.status}`
+                : `Failed to email customer: ${data.error ?? resp.status}`,
+        });
+        return;
+      }
+      setCustomerSendStatus({
+        ok: true,
+        message:
+          lang === 'ar'
+            ? `تم إرسال الكتاب بنجاح إلى ${data.recipientEmail ?? targetEmail} (مرجع: ${data.orderRef ?? dynamicBookId}).`
+            : `Book emailed successfully to ${data.recipientEmail ?? targetEmail} (Ref: ${data.orderRef ?? dynamicBookId}).`,
+      });
+      if (activeQueueId) {
+        setQueue((prev) =>
+          prev.map((item) =>
+            item.id === activeQueueId
+              ? {
+                  ...item,
+                  status: 'sent',
+                  lastExportedAt: new Date().toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  }),
+                }
+              : item,
+          ),
+        );
+      }
+    } catch {
+      setCustomerSendStatus({
+        ok: false,
+        message:
+          lang === 'ar'
+            ? 'تعذّر الاتصال بالخادم أثناء إرسال البريد.'
+            : 'Network error while emailing customer.',
+      });
+    } finally {
+      setSendingToCustomer(false);
+    }
+  };
 
   const handleRunResendDiagnostic = async () => {
     if (!token) return;
@@ -274,6 +422,39 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
     stampOrderExported();
   };
 
+  const fetchServerInbox = async (activeToken: string) => {
+    setInboxLoading(true);
+    setInboxError('');
+    try {
+      const resp = await fetch('/api/owner/orders', {
+        headers: { Authorization: `Bearer ${activeToken}` },
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        orders?: ServerInboxOrder[];
+        mailConfig?: OwnerMailConfig;
+        error?: string;
+      };
+      if (!resp.ok || !data.ok) {
+        setInboxError(
+          data.error ||
+            (lang === 'ar' ? 'تعذّر تحميل صندوق الطلبات.' : 'Failed to load orders inbox.'),
+        );
+        return;
+      }
+      setInboxOrders(Array.isArray(data.orders) ? data.orders : []);
+      if (data.mailConfig) {
+        setMailConfig(data.mailConfig);
+      }
+    } catch {
+      setInboxError(
+        lang === 'ar' ? 'خطأ في الشبكة أثناء جلب الطلبات.' : 'Network error loading orders.',
+      );
+    } finally {
+      setInboxLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetch('/api/owner/status')
       .then((r) => r.json())
@@ -289,6 +470,40 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
         setAuthStatus({ loaded: true, configured: true, envManaged: false, claimAllowed: false });
       });
   }, []);
+
+  useEffect(() => {
+    const onHash = () => {
+      const code = readOrderCodeFromHash(window.location.hash);
+      if (code) {
+        const decoded = decodeOrderLinkCode(code);
+        if (decoded) {
+          setPendingLinkOrder(decoded);
+        }
+      }
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    fetchServerInbox(token);
+    if (pendingLinkOrder) {
+      const item = createQueuedItem(pendingLinkOrder);
+      setQueue((prev) => [item, ...prev.filter((q) => q.bookRef !== item.bookRef)]);
+      applyActiveQueueItem(item);
+      setLinkOrderNotice(
+        lang === 'ar'
+          ? `تم فتح طلب العميل «${pendingLinkOrder.fullName}» تلقائياً من رابط واتساب (${item.bookRef}).`
+          : `Loaded customer order "${pendingLinkOrder.fullName}" directly from WhatsApp link (${item.bookRef}).`,
+      );
+      setPendingLinkOrder(null);
+      if (typeof window !== 'undefined' && window.location.hash.includes('?order=')) {
+        window.history.replaceState(null, '', '#owner');
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   const scores = useMemo<Record<string, ChapterScore>>(() => {
     const map: Record<string, ChapterScore> = {};
@@ -621,11 +836,47 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
     setInternalNotes('');
     setSlotOverrides({});
     setPageNum(1);
+    setInboxOrders([]);
+    setMailConfig(null);
+    setLinkOrderNotice('');
     if (activeToken) {
       await fetch('/api/owner/logout', {
         method: 'POST',
         headers: { Authorization: `Bearer ${activeToken}` },
       }).catch(() => {});
+    }
+  };
+
+  const handleOpenInboxOrder = (entry: ServerInboxOrder) => {
+    const state: UserState = {
+      language: entry.language,
+      fullName: entry.fullName,
+      customPhrase: entry.customPhrase,
+      deliveryMethod: entry.deliveryMethod,
+      contactInfo: entry.contactInfo,
+      answers: entry.answers,
+      notes: entry.notes,
+      completedChapters: [],
+      bookStartDate: entry.bookStartDate,
+    };
+    const item = createQueuedItem(state);
+    item.bookRef = entry.orderRef;
+    setQueue((prev) => [item, ...prev.filter((q) => q.bookRef !== entry.orderRef)]);
+    applyActiveQueueItem(item);
+  };
+
+  const handleDeleteInboxOrder = async (orderRef: string) => {
+    if (!token) return;
+    try {
+      const resp = await fetch(`/api/owner/orders/${encodeURIComponent(orderRef)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (resp.ok) {
+        setInboxOrders((prev) => prev.filter((o) => o.orderRef !== orderRef));
+      }
+    } catch {
+      // Ignore network hiccup safely
     }
   };
 
@@ -718,6 +969,13 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
                     ? 'OWNER_REVIEW_PASSCODE is not set yet. Choose an initial passcode (8+ chars) for this session and configure the secret before publishing.'
                     : 'This portal is locked in production until OWNER_REVIEW_PASSCODE is configured in server secrets.'}
             </p>
+            {pendingLinkOrder && (
+              <div className="rounded-lg bg-sage-soft border border-sage/30 px-3 py-2 text-xs text-sage">
+                {lang === 'ar'
+                  ? `تم اكتشاف طلب جاهز من رابط واتساب للعميل «${pendingLinkOrder.fullName}». أدخل رمز الدخول لفتح الكتاب وتصديره.`
+                  : `Customer order from WhatsApp link detected for "${pendingLinkOrder.fullName}". Enter your passcode to open and export it.`}
+              </div>
+            )}
           </div>
 
           <form onSubmit={handleAuthSubmit} className="space-y-4">
@@ -769,17 +1027,22 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
   const PrevIcon = reviewLang === 'ar' ? ChevronRight : ChevronLeft;
   const NextIcon = reviewLang === 'ar' ? ChevronLeft : ChevronRight;
 
+  const deliveryWaText = orderData
+    ? reviewLang === 'ar'
+      ? `مرحباً ${orderData.fullName}، تم تأكيد استلام وصل الدفع ($10) لكتابك الشخصي «اكتشف ذاتك» (${dynamicBookId}). تفضّل نسختك المرفقة بصيغة PDF — نتمنى لك قراءة مثمرة.`
+      : `Hello ${orderData.fullName}, we received your $10 payment receipt for your Discover Yourself book (${dynamicBookId}). Here is your personalized copy — wishing you a meaningful read.`
+    : '';
   const customerWaUrl =
     orderData?.deliveryMethod === 'whatsapp' && orderData.contactInfo
-      ? buildSafeCustomerWhatsAppUrl(orderData.contactInfo)
+      ? buildSafeCustomerWhatsAppUrl(orderData.contactInfo, deliveryWaText)
       : null;
   const customerMailUrl =
     orderData?.deliveryMethod === 'email' && orderData.contactInfo
       ? buildSafeMailtoUrl(
           orderData.contactInfo,
           reviewLang === 'ar'
-            ? `كتابك الشخصي: اكتشف ذاتك — ${orderData.fullName}`
-            : `Your Discover Yourself Book — ${orderData.fullName}`,
+            ? `كتابك الشخصي: اكتشف ذاتك — ${orderData.fullName} (${dynamicBookId})`
+            : `Your Discover Yourself Book — ${orderData.fullName} (${dynamicBookId})`,
         )
       : null;
 
@@ -852,6 +1115,141 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
                   : 'Preview & Run Resend Diagnostic'}
             </span>
           </button>
+        </div>
+
+        {linkOrderNotice && (
+          <div
+            role="status"
+            className="rounded-xl bg-sage-soft border border-sage/35 px-4 py-3 text-xs text-sage flex items-center justify-between gap-3"
+          >
+            <span>{linkOrderNotice}</span>
+            <button
+              type="button"
+              onClick={() => setLinkOrderNotice('')}
+              className="text-xs underline cursor-pointer shrink-0"
+            >
+              {lang === 'ar' ? 'إغلاق' : 'Dismiss'}
+            </button>
+          </div>
+        )}
+
+        {/* Live Server Orders Inbox & Email Readiness */}
+        <div className="bg-card border border-rule rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-3">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
+                <Inbox className="w-4 h-4 text-lapis" />
+                <span>
+                  {lang === 'ar'
+                    ? `صندوق الطلبات الواردة على الخادم (${inboxOrders.length})`
+                    : `Server Orders Inbox (${inboxOrders.length})`}
+                </span>
+              </div>
+              {mailConfig && (
+                <div className="text-xs text-ink-muted">
+                  {mailConfig.emailConfigured ? (
+                    <span className="text-sage">
+                      {lang === 'ar'
+                        ? `البريد التلقائي (Resend) مفعّل ← ${mailConfig.recipientEmail}`
+                        : `Resend email enabled → ${mailConfig.recipientEmail}`}
+                      {!mailConfig.fromConfigured &&
+                        (lang === 'ar'
+                          ? ' · تنبيه: باستخدام onboarding@resend.dev يصل البريد فقط لنفس البريد المسجّل في حساب Resend.'
+                          : ' · Note: default onboarding@resend.dev only delivers to the Resend account owner email.')}
+                    </span>
+                  ) : (
+                    <span className="text-bronze">
+                      {lang === 'ar'
+                        ? `مفتاح البريد RESEND_API_KEY غير مضاف في الخادم — الطلبات تصل هنا عبر الصندوق وداخل رابط واتساب المباشر حتى تضيف المفتاح.`
+                        : 'RESEND_API_KEY is not configured yet — orders still arrive here and via direct WhatsApp links until you add the secret.'}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => token && fetchServerInbox(token)}
+              disabled={inboxLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-rule-strong rounded-md text-ink hover:border-lapis disabled:opacity-50 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${inboxLoading ? 'animate-spin' : ''}`} />
+              <span>{lang === 'ar' ? 'تحديث الطلبات' : 'Refresh'}</span>
+            </button>
+          </div>
+
+          {inboxError && (
+            <p className="text-xs text-rose-ink">{inboxError}</p>
+          )}
+
+          {inboxOrders.length === 0 ? (
+            <p className="text-xs text-ink-muted leading-relaxed">
+              {lang === 'ar'
+                ? 'لا توجد طلبات محفوظة على نسخة الخادم الحالية بعد. عند إرسال أي عميل لطلبه سيظهر هنا فوراً، كما يحتوي كل طلب واتساب على رابط مباشر يفتح الكتاب هنا تلقائياً.'
+                : 'No orders stored on this running server instance yet. New submissions appear here immediately, and every WhatsApp order also carries a direct link that opens the book here.'}
+            </p>
+          ) : (
+            <div className="divide-y divide-rule">
+              {inboxOrders.map((entry) => (
+                <div
+                  key={entry.orderRef}
+                  className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 font-semibold text-ink">
+                      <span>{entry.fullName}</span>
+                      <span className="text-bronze font-normal tabular-nums" dir="ltr">
+                        {entry.orderRef}
+                      </span>
+                      <span
+                        className={`text-[11px] font-medium ${
+                          entry.emailDelivered ? 'text-sage' : 'text-bronze'
+                        }`}
+                      >
+                        {entry.emailDelivered
+                          ? lang === 'ar'
+                            ? 'أُرسل بالبريد'
+                            : 'Emailed'
+                          : lang === 'ar'
+                            ? 'لم يُرسل بالبريد'
+                            : 'Not emailed'}
+                      </span>
+                    </div>
+                    <div className="text-ink-muted flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                      <span dir="ltr">{entry.contactInfo}</span>
+                      <span>
+                        {lang === 'ar'
+                          ? `${entry.answeredCount} إجابة`
+                          : `${entry.answeredCount} answers`}
+                      </span>
+                      {entry.emailStatusNote && !entry.emailDelivered && (
+                        <span className="text-rose-ink truncate max-w-md">
+                          {entry.emailStatusNote}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenInboxOrder(entry)}
+                      className="px-3 py-1.5 text-xs font-medium bg-lapis text-white hover:bg-lapis-hover rounded-md cursor-pointer"
+                    >
+                      {lang === 'ar' ? 'فتح الكتاب للمراجعة' : 'Open Book'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteInboxOrder(entry.orderRef)}
+                      aria-label={lang === 'ar' ? 'حذف من الصندوق' : 'Remove from inbox'}
+                      className="p-1.5 text-ink-subtle hover:text-rose-ink rounded-md border border-rule cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Dedicated In-Memory Batch QA Queue & Notes Workspace */}
@@ -1104,41 +1502,115 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted">
-                <span>
-                  {lang === 'ar' ? 'طريقة التسليم المطلوبة:' : 'Requested Delivery:'}{' '}
-                  <strong className="text-ink">
-                    {orderData.deliveryMethod === 'email'
-                      ? lang === 'ar'
-                        ? 'البريد الإلكتروني'
-                        : 'Email'
-                      : lang === 'ar'
-                        ? 'واتساب'
-                        : 'WhatsApp'}
-                  </strong>
-                </span>
-                <span dir="ltr" className="text-ink tabular-nums">
-                  {orderData.contactInfo || '—'}
-                </span>
-                {customerWaUrl && (
-                  <a
-                    href={customerWaUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-lapis hover:underline"
+              <div className="rounded-xl bg-surface border border-rule p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-ink">
+                    {lang === 'ar'
+                      ? 'إرسال الكتاب للعميل بعد استلام وصل الدفع ($10)'
+                      : 'Send Finished Book After Payment Receipt ($10)'}
+                  </span>
+                  <span className="text-ink-muted">
+                    {lang === 'ar' ? 'الطريقة التي اختارها العميل:' : 'Customer choice:'}{' '}
+                    <strong className="text-lapis">
+                      {orderData.deliveryMethod === 'email'
+                        ? lang === 'ar'
+                          ? 'البريد الإلكتروني'
+                          : 'Email'
+                        : lang === 'ar'
+                          ? 'واتساب'
+                          : 'WhatsApp'}
+                    </strong>{' '}
+                    (<span dir="ltr" className="tabular-nums">{orderData.contactInfo || '—'}</span>)
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {customerWaUrl && (
+                    <a
+                      href={customerWaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        if (activeQueueId) handleUpdateQueuedStatus(activeQueueId, 'sent');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-sage text-white rounded-md hover:opacity-95 whitespace-nowrap"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'ar'
+                          ? 'إرسال تأكيد عبر واتساب (ثم أرفق PDF)'
+                          : 'Open Customer WhatsApp (Attach PDF)'}
+                      </span>
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleDownloadCompactHtml}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-card border border-rule-strong rounded-md text-ink hover:border-lapis whitespace-nowrap cursor-pointer"
                   >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    <span>{lang === 'ar' ? 'مراسلة العميل واتساب' : 'Open Customer WhatsApp'}</span>
-                  </a>
-                )}
-                {customerMailUrl && (
-                  <a
-                    href={customerMailUrl}
-                    className="inline-flex items-center gap-1 text-lapis hover:underline"
+                    <Download className="w-3.5 h-3.5" />
+                    <span>
+                      {lang === 'ar' ? 'تنزيل ملف الكتاب لإرفاقه' : 'Download Book File'}
+                    </span>
+                  </button>
+                  {customerMailUrl && (
+                    <a
+                      href={customerMailUrl}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-card border border-rule-strong rounded-md text-ink hover:border-lapis whitespace-nowrap"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'ar' ? 'فتح تطبيق البريد يدوياً' : 'Open Mail App'}
+                      </span>
+                    </a>
+                  )}
+                </div>
+
+                <div className="pt-2 border-t border-rule flex flex-col sm:flex-row sm:items-center gap-2">
+                  <input
+                    type="email"
+                    dir="ltr"
+                    value={customerEmailTarget}
+                    onChange={(e) => setCustomerEmailTarget(e.target.value)}
+                    placeholder="customer@example.com"
+                    className="flex-1 rounded-md border border-rule bg-card px-3 py-2 text-xs text-ink focus:border-lapis focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSendBookToCustomerEmail}
+                    disabled={sendingToCustomer}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium bg-lapis text-white hover:bg-lapis-hover rounded-md disabled:opacity-50 whitespace-nowrap cursor-pointer"
                   >
                     <Mail className="w-3.5 h-3.5" />
-                    <span>{lang === 'ar' ? 'مراسلة العميل بالبريد' : 'Email Customer'}</span>
-                  </a>
+                    <span>
+                      {sendingToCustomer
+                        ? lang === 'ar'
+                          ? 'جاري إرسال الكتاب...'
+                          : 'Sending...'
+                        : lang === 'ar'
+                          ? 'إرسال الكتاب تلقائياً بالبريد للعميل'
+                          : 'Email Book via Server'}
+                    </span>
+                  </button>
+                </div>
+
+                {customerSendStatus && (
+                  <p
+                    role="status"
+                    className={`text-xs ${
+                      customerSendStatus.ok ? 'text-sage' : 'text-rose-ink'
+                    }`}
+                  >
+                    {customerSendStatus.message}
+                  </p>
+                )}
+
+                {mailConfig && !mailConfig.fromConfigured && (
+                  <p className="text-[11px] text-ink-subtle leading-relaxed">
+                    {lang === 'ar'
+                      ? 'ملاحظة: للإرسال التلقائي إلى بريد أي عميل آخر غير one497303@gmail.com عبر Resend، يجب توثيق نطاق مرسل خاص وضبطه في RESEND_FROM_EMAIL (أما المرسل التجريبي onboarding@resend.dev فيرسل فقط لبريد حساب Resend).'
+                      : 'Note: Emailing external customer addresses directly via Resend requires a verified domain in RESEND_FROM_EMAIL (default onboarding@resend.dev only delivers to the Resend account email).'}
+                  </p>
                 )}
               </div>
             </div>

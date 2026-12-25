@@ -6,7 +6,7 @@ export const DEVELOPMENT_CHAPTERS: ChapterDefinition[] = [
     number: 6,
     group: 'development',
     title: { ar: 'الطفولة وجذور الأمان', en: 'Childhood Foundations' },
-    subtitle: { ar: 'المناخ العاطفي المبكر وأثره في الثقة والأمان', en: 'Early emotional safety, warmth, and inner working models' },
+    subtitle: { ar: 'نظرة تربوية إلى المناخ العاطفي المبكر وأثره في الثقة والطمأنينة', en: 'Early emotional safety, warmth, and inner working models' },
     summary: {
       ar: 'يستكشف بلطف ذكريات الاستماع والأمان والقبول غير المشروط في سنوات الطفولة، وكيف ما زالت أصداؤها تتردّد في حوارك الداخلي اليوم.',
       en: 'Gently explores early safety, attunement, and unconditional acceptance — and how their echoes shape your inner voice today.',
@@ -16,8 +16,8 @@ export const DEVELOPMENT_CHAPTERS: ChapterDefinition[] = [
       en: 'The child who once made sense of a big world with small tools still deserves a gentle voice today.',
     },
     frameworkName: {
-      ar: 'مراحل النمو النفسي-الاجتماعي لإريكسون (الثقة، الاستقلالية، المبادرة، الاجتهاد)',
-      en: 'Erikson’s Early Psychosocial Stages & Caregiver Attunement',
+      ar: 'PBI (Parental Bonding Instrument — Parker, Tupling & Brown) ضمن إطار التعلق المبكر (Bowlby & Ainsworth) ونمو إريكسون',
+      en: 'PBI (Parental Bonding Instrument — Parker, Tupling & Brown), Bowlby/Ainsworth & Erikson',
     },
     frameworkExplanation: {
       ar: 'تركّز أبحاث إريكسون وبولبي على أثر البيئة المبكرة في تكوين القناعات الأولى عن الذات والعالم: هل العالم مكان آمن؟ هل أخطائي مقبولة للتعلّم؟ هل احتياجاتي مسموعة؟ فهمُ الجذور ليس للّوم بل لتحرير الحاضر بالوعي.',
@@ -63,14 +63,16 @@ export const DEVELOPMENT_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      { id: 'ch1', subscaleId: 'early-safety', text: { ar: 'في طفولتي، شعرتُ غالباً أن هناك بالغاً هادئاً يمكنني اللجوء إليه حين أخاف.', en: 'In childhood, I generally felt there was a steady adult I could turn to when afraid.' }, sensitive: true },
-      { id: 'ch2', subscaleId: 'early-safety', text: { ar: 'كانت أجواء البيت كثيراً ما تتبدّل فجأة مما جعلني متيقظاً وحذراً باستمرار.', en: 'The mood at home often shifted suddenly, keeping me on quiet alert.' }, reverse: true, sensitive: true },
-      { id: 'ch3', subscaleId: 'validation', text: { ar: 'كان بإمكاني البكاء أو التعبير عن خوفي في صغري دون تعنيف أو استهزاء.', en: 'I could cry or express fear as a child without being mocked or harshly scolded.' }, sensitive: true },
-      { id: 'ch4', subscaleId: 'validation', text: { ar: 'شعرتُ أحياناً أن القبول والحب يرتبطان بكوني «الأفضل» أو «الهادئ دائماً».', en: 'I sometimes felt love and approval depended on being perfect or staying quiet.' }, reverse: true, sensitive: true },
-      { id: 'ch5', subscaleId: 'play-autonomy', text: { ar: 'تُركت لي مساحة لطيفة للعب والتجربة وارتكاب أخطاء عادية للتعلّم.', en: 'I was given room to play, explore, and make normal childhood mistakes.' }, sensitive: true },
-      { id: 'ch6', subscaleId: 'play-autonomy', text: { ar: 'اضطررت في سنٍ مبكرة إلى حمل هموم أكبر من عمري أو رعاية مشاعر الكبار.', en: 'At a young age, I felt responsible for adult worries or managing others’ feelings.' }, reverse: true, sensitive: true },
-      { id: 'ch7', subscaleId: 'validation', text: { ar: 'عندما أخطأتُ في صغري، وُجِّهتُ نحو الحل أكثر من الشعور بالخزي من نفسي.', en: 'When I made mistakes, I was guided toward solutions rather than shamed as a person.' }, sensitive: true },
-      { id: 'ch8', subscaleId: 'early-safety', text: { ar: 'أتذكّر طقوساً أو لحظات بسيطة من الطفولة لا تزال تبعث فيّ الدفء والسكينة.', en: 'I remember small childhood rituals or moments that still bring quiet warmth.' }, sensitive: true },
+      { id: 'C6-01', subscaleId: 'early-safety', text: { ar: 'في طفولتي، شعرت غالباً بوجود شخص بالغ موثوق يطمئنني عندما أخاف.', en: 'In childhood, I generally felt a trusted adult would reassure me when I was afraid.' }, sensitive: true },
+      { id: 'C6-02', subscaleId: 'early-safety', text: { ar: 'كان مزاج البيت يتبدل فجأة مما جعلني متيقظاً وحذراً باستمرار.', en: 'The mood at home shifted suddenly, keeping me constantly alert and cautious.' }, reverse: true, sensitive: true },
+      { id: 'C6-03', subscaleId: 'validation', text: { ar: 'كان مسموحاً لي أن أبكي أو أعبّر عن حزني دون سخرية أو تعنيف.', en: 'I was allowed to cry or express sadness without mockery or harsh scolding.' }, sensitive: true },
+      { id: 'C6-04', subscaleId: 'validation', text: { ar: 'شعرت أن التقدير والمحبة في البيت مرتبطان بكوني «هادئاً دائماً» أو «الأفضل».', en: 'I felt affection and appreciation at home depended on always being “quiet” or “the best.”' }, reverse: true, sensitive: true },
+      { id: 'C6-05', subscaleId: 'play-autonomy', text: { ar: 'أُتيحت لي مساحة آمنة للعب والتجربة وارتكاب الأخطاء دون خوف مبالغ فيه.', en: 'I had safe room to play, explore, and make mistakes without excessive fear.' }, sensitive: true },
+      { id: 'C6-06', subscaleId: 'play-autonomy', text: { ar: 'طُلب مني في سن مبكرة حمل هموم أكبر من عمري أو رعاية مشاعر البالغين.', en: 'At a young age, I was asked to carry worries beyond my years or care for adults’ feelings.' }, reverse: true, sensitive: true },
+      { id: 'C6-07', subscaleId: 'validation', text: { ar: 'عندما كنت أخطئ في صغري، كنت أُوجَّه نحو الحل أكثر من إشعاري بالخزي.', en: 'When I made mistakes growing up, I was guided toward solutions rather than shamed.' }, sensitive: true },
+      { id: 'C6-08', subscaleId: 'early-safety', text: { ar: 'ما زلت أتذكر لحظات أو طقوساً بسيطة من طفولتي تبعث فيّ الدفء والسكينة.', en: 'I still recall simple childhood moments or rituals that bring warmth and calm.' }, sensitive: true },
+      { id: 'C6-09', subscaleId: 'validation', text: { ar: 'كان يصعب عليّ التحدث مع البالغين في البيت عن مخاوفي اليومية.', en: 'It was hard to talk with the adults at home about my everyday fears.' }, reverse: true, sensitive: true },
+      { id: 'C6-10', subscaleId: 'play-autonomy', text: { ar: 'شُجِّعت في صغري على الاعتماد على نفسي تدريجياً بما يناسب عمري.', en: 'Growing up, I was encouraged to become gradually independent in age-appropriate ways.' }, sensitive: true },
     ],
     exercises: [
       {
@@ -135,7 +137,7 @@ export const DEVELOPMENT_CHAPTERS: ChapterDefinition[] = [
     number: 7,
     group: 'development',
     title: { ar: 'المراهقة وتشكّل الهوية', en: 'Adolescence & Identity' },
-    subtitle: { ar: 'الانتماء، الاستقلال، صورة الذات، وبناء الصوت الخاص', en: 'Belonging, independence, self-image, and finding your voice' },
+    subtitle: { ar: 'استكشاف الانتماء والاستقلال وبناء صورة ذاتية متوازنة وواعية', en: 'Belonging, independence, self-image, and finding your voice' },
     summary: {
       ar: 'يضيء المرحلة التي تساءلت فيها: «من أنا؟ وأين أنتمي؟»، وأثر الأقران والمقارنات والقدوات في ثقتك بنفسك اليوم.',
       en: 'Explores the years that asked “Who am I, and where do I belong?” — shaping self-image, peer sensitivity, and identity.',
@@ -145,8 +147,8 @@ export const DEVELOPMENT_CHAPTERS: ChapterDefinition[] = [
       en: 'The confusion of discovering who you were was never failure—it was your identity finding its voice.',
     },
     frameworkName: {
-      ar: 'مرحلة الهوية مقابل اضطراب الدور (Erikson & James Marcia Identity Status)',
-      en: 'Identity Formation & Status Model (Erikson & Marcia)',
+      ar: 'EOM-EIS / Ego Identity Process Questionnaire (مارسيا وإريكسون) + RSES (Rosenberg Self-Esteem Scale)',
+      en: 'EOM-EIS / Ego Identity Process Questionnaire (Marcia & Erikson) + RSES',
     },
     frameworkExplanation: {
       ar: 'أوضح جيمس مارسيا امتداداً لإريكسون أن الهوية الناضجة تتكوّن عبر الاستكشاف (تجربة الأفكار والأدوار) ثم الالتزام الواعي. خلال المراهقة تشتد حساسية الدماغ تجاه القبول الاجتماعي والمقارنة؛ ما يفسّر استمرار أثر بعض التعليقات أو التجارب المدرسية لسنوات.',
@@ -188,13 +190,16 @@ export const DEVELOPMENT_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      { id: 'ad1', subscaleId: 'peer-belonging', text: { ar: 'في مراهقتي، وجدتُ صديقاً أو مجموعة شعرتُ معها بقبول حقيقي كما أنا.', en: 'During adolescence, I had at least one friend or group where I felt genuinely accepted.' }, sensitive: true },
-      { id: 'ad2', subscaleId: 'peer-belonging', text: { ar: 'مررتُ بتجارب نبذ أو سخرية أو مقارنات قاسية أثّرت طويلاً في ثقتي بنفسي.', en: 'Exclusion, teasing, or harsh comparisons left a lingering mark on my confidence.' }, reverse: true, sensitive: true },
-      { id: 'ad3', subscaleId: 'identity-clarity', text: { ar: 'كان يُسمَح لي بطرح أسئلتي وتجربة اهتمامات مختلفة أثناء البحث عن نفسي.', en: 'I had room to ask honest questions and explore distinct interests while growing up.' } },
-      { id: 'ad4', subscaleId: 'identity-clarity', text: { ar: 'شعرتُ أن مساري الحياتي والدراسي مرسومٌ سلفاً ولم أملك صوتاً حقيقياً في اختياره.', en: 'My path felt pre-assigned before I had a real voice in shaping it.' }, reverse: true },
-      { id: 'ad5', subscaleId: 'self-image', text: { ar: 'استطعتُ تدريجياً أن أرى في نفسي مواطن جمال وتميّز بعيداً عن المقارنة.', en: 'I gradually recognized real strengths in myself beyond rigid comparison.' } },
-      { id: 'ad6', subscaleId: 'self-image', text: { ar: 'كانت نظرتي لنفسي في تلك السنوات محكومةً بنقد قاسٍ لشكلي أو قدراتي.', en: 'My teenage self-view was ruled by harsh criticism of my appearance or worth.' }, reverse: true, sensitive: true },
-      { id: 'ad7', subscaleId: 'peer-belonging', text: { ar: 'أشعر اليوم أن بإمكاني اختيار بيئة اجتماعية تحترمني بدلاً من التنازل للقبول.', en: 'Today I can choose circles that respect me instead of shrinking to fit in.' } },
+      { id: 'A7-01', subscaleId: 'peer-belonging', text: { ar: 'في مراهقتي، وجدت صديقاً أو مجموعة أشعر معها بقبول حقيقي كما أنا.', en: 'In adolescence, I found a friend or group where I felt genuinely accepted as I am.' }, sensitive: true },
+      { id: 'A7-02', subscaleId: 'peer-belonging', text: { ar: 'مررتُ بتجارب نبذ أو سخرية أو مقارنة قاسية أثرت طويلاً في ثقتي بنفسي.', en: 'I experienced rejection, teasing, or harsh comparisons that affected my confidence for a long time.' }, reverse: true, sensitive: true },
+      { id: 'A7-03', subscaleId: 'identity-clarity', text: { ar: 'أُتيح لي طرح أسئلتي وتجربة اهتمامات مختلفة أثناء البحث عن نفسي.', en: 'I had room to ask questions and explore different interests while discovering myself.' } },
+      { id: 'A7-04', subscaleId: 'identity-clarity', text: { ar: 'شعرت بأن مساري الدراسي أو الحياتي مرسوم سلفاً ولم أملك صوتاً حقيقياً في اختياره.', en: 'I felt my academic or life path was pre-assigned with no real voice of my own.' }, reverse: true },
+      { id: 'A7-05', subscaleId: 'self-image', text: { ar: 'أنظر إلى نفسي اليوم بوصفها شخصاً يستحق الاحترام رغم وجود جوانب أعمل على تطويرها.', en: 'I see myself today as worthy of respect even while working to grow certain areas.' } },
+      { id: 'A7-06', subscaleId: 'self-image', text: { ar: 'كانت نظرتي لنفسي في تلك السنوات محكومة بنقد قاسٍ لشكلي أو قدراتي.', en: 'My self-view in those years was driven by harsh criticism of my appearance or abilities.' }, reverse: true, sensitive: true },
+      { id: 'A7-07', subscaleId: 'peer-belonging', text: { ar: 'أشعر اليوم بقدرتي على اختيار بيئة اجتماعية تحترمني بدلاً من التنازل لمجرد القبول.', en: 'Today I feel able to choose respectful social circles instead of shrinking just to belong.' } },
+      { id: 'A7-08', subscaleId: 'identity-clarity', text: { ar: 'أستطيع التمييز بين رأيي الشخصي وتوقعات الأقران من حولي.', en: 'I can tell my own opinion apart from the expectations of peers around me.' } },
+      { id: 'A7-09', subscaleId: 'identity-clarity', text: { ar: 'أتردد كثيراً في تحديد القيم والأهداف التي تمثلني فعلاً.', en: 'I often hesitate when naming the values and goals that genuinely represent me.' }, reverse: true },
+      { id: 'A7-10', subscaleId: 'self-image', text: { ar: 'أتقبل أنني ما زلت أنضج وأتعلم دون مقارنة قاسية مع الآخرين.', en: 'I accept that I am still growing and learning without harsh comparisons to others.' } },
     ],
     exercises: [
       {
@@ -259,7 +264,7 @@ export const DEVELOPMENT_CHAPTERS: ChapterDefinition[] = [
     number: 8,
     group: 'development',
     title: { ar: 'الشباب وبناء المسار', en: 'Young Adulthood & Direction' },
-    subtitle: { ar: 'المسؤولية، الحدود، الحميمية، وتأليف الحياة بوعي', en: 'Intimacy, boundaries, vocation, and self-authorship' },
+    subtitle: { ar: 'تنظيم المسؤوليات والحدود الشخصية ورسم اتجاه حياتي واعٍ', en: 'Intimacy, boundaries, vocation, and self-authorship' },
     summary: {
       ar: 'يتأمل كيف انتقلت من التوقعات الموروثة إلى بناء قراراتك المهنية والأسرية وحدودك الصحية ورسالتك الشخصية.',
       en: 'Reflects on shifting from inherited scripts to self-authored choices across vocation, family boundaries, and intimacy.',
@@ -269,8 +274,8 @@ export const DEVELOPMENT_CHAPTERS: ChapterDefinition[] = [
       en: 'Maturity is realizing you are the calm author of the next chapter, whatever came before.',
     },
     frameworkName: {
-      ar: 'مرحلة الرشد الناشئ (Jeffrey Arnett) والحميمية مقابل العزلة (Erikson)',
-      en: 'Emerging Adulthood (Arnett) & Self-Authorship (Baxter Magolda)',
+      ar: 'IDEA (Inventory of Dimensions of Emerging Adulthood — Reifman, Arnett & Colwell) + BPNSFS (Deci & Ryan)',
+      en: 'IDEA (Reifman, Arnett & Colwell) + BPNSFS (Deci & Ryan)',
     },
     frameworkExplanation: {
       ar: 'تُشير أبحاث جيفري أرنت وباكستر ماغولد إلى أن مرحلة الشباب وبدايات الرشد هي مختبر «تأليف الذات»: الموازنة بين الالتزام بالمسؤولية والحفاظ على المرونة، وبناء حدود ناضجة مع الأسرة الأصلية، واختيار علاقات تقوم على المودة والتكافؤ.',
@@ -312,13 +317,16 @@ export const DEVELOPMENT_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      { id: 'ua1', subscaleId: 'self-authorship', text: { ar: 'أستطيع سماع نصائح من أحب ثم اتخاذ قراري الخاص بتوازن وتحمّل نتائجه.', en: 'I can listen openly to loved ones’ advice and still make and own my final call.' } },
-      { id: 'ua2', subscaleId: 'self-authorship', text: { ar: 'أشعر بضياع أو قلق شديد إذا اختلف طريقي العملي أو الحياتي عمّا يتوقعه الآخرون.', en: 'I feel deeply unsettled whenever my choices diverge from what others expect.' }, reverse: true },
-      { id: 'ua3', subscaleId: 'boundaries', text: { ar: 'أستطيع قول «لا» بأدب ووضوح عندما يُطلب مني ما يتجاوز وقتي أو طاقتي.', en: 'I can say “no” politely and firmly when a request exceeds my capacity.' } },
-      { id: 'ua4', subscaleId: 'boundaries', text: { ar: 'أجد نفسي أوافق على التزامات مرهقة ثم أمتلئ بالغضب الصامت من نفسي ومن غيري.', en: 'I often agree to draining commitments and end up quietly resentful.' }, reverse: true },
-      { id: 'ua5', subscaleId: 'balance-intimacy', text: { ar: 'أُوازن بواقعية بين مسؤوليات عملي وحاجتي للراحة والعلاقات الصادقة.', en: 'I balance work obligations realistically alongside rest and sincere relationships.' } },
-      { id: 'ua6', subscaleId: 'balance-intimacy', text: { ar: 'يستولي الضغط العملي أو المادي على ذهني حتى في أوقات راحتي ومع من أحب.', en: 'Work or financial strain dominates my mind even during rest and time with loved ones.' }, reverse: true },
-      { id: 'ua7', subscaleId: 'boundaries', text: { ar: 'أشعر أنني أستطيع حماية خصوصيتي النفسية دون قطيعة أو جفاء.', en: 'I can protect my emotional privacy without cutting people off harshly.' } },
+      { id: 'U8-01', subscaleId: 'self-authorship', text: { ar: 'أستمع لنصائح من أحب، ثم أتخذ قراري الخاص بوعي ومسؤولية.', en: 'I listen to advice from loved ones, then make my own decision thoughtfully and responsibly.' } },
+      { id: 'U8-02', subscaleId: 'self-authorship', text: { ar: 'أشعر بضياع أو قلق شديد إذا اختلف مساري العملي أو الحياتي عما يتوقعه الآخرون.', en: 'I feel lost or deeply anxious if my career or life path differs from others’ expectations.' }, reverse: true },
+      { id: 'U8-03', subscaleId: 'boundaries', text: { ar: 'أستطيع قول «لا» بأدب ووضوح عندما يُطلب مني ما يتجاوز وقتي أو طاقتي.', en: 'I can say “no” politely and clearly when asked for more than my time or energy allows.' } },
+      { id: 'U8-04', subscaleId: 'boundaries', text: { ar: 'أوافق أحياناً على أمور لا تناسبني ثم أشعر بغضب صامت من نفسي أو من غيري.', en: 'I sometimes agree to things that do not suit me, then feel quiet resentment toward myself or others.' }, reverse: true },
+      { id: 'U8-05', subscaleId: 'balance-intimacy', text: { ar: 'أوازن بواقعية بين طموحاتي العملية وحاجتي للراحة والعلاقات الصادقة.', en: 'I balance my work ambitions realistically with my need for rest and genuine relationships.' } },
+      { id: 'U8-06', subscaleId: 'balance-intimacy', text: { ar: 'يستولي الضغط العملي أو المادي على ذهني حتى في أوقات راحتي ومع من أحب.', en: 'Work or financial pressure occupies my mind even during rest and time with loved ones.' }, reverse: true },
+      { id: 'U8-07', subscaleId: 'boundaries', text: { ar: 'أضع حدوداً نفسية واضحة تحفظ طاقتي دون اللجوء إلى القطيعة أو الجفاء.', en: 'I set clear emotional boundaries that protect my energy without cutting people off.' } },
+      { id: 'U8-08', subscaleId: 'self-authorship', text: { ar: 'أستطيع تعديل خطتي المهنية أو الدراسية عندما تتضح لي معطيات جديدة.', en: 'I can adjust my career or academic plan when clearer facts emerge.' } },
+      { id: 'U8-09', subscaleId: 'self-authorship', text: { ar: 'أشعر بأن معظم التزاماتي اليومية مفروضة عليّ دون مساحة اختيار حقيقية.', en: 'I feel most of my daily obligations are imposed on me with little real choice.' }, reverse: true },
+      { id: 'U8-10', subscaleId: 'balance-intimacy', text: { ar: 'لدي صورة واضحة نسبياً للخطوات العملية التي أريد تحقيقها خلال العام القادم.', en: 'I have a reasonably clear picture of the practical steps I want to pursue over the next year.' } },
     ],
     exercises: [
       {
@@ -383,7 +391,7 @@ export const DEVELOPMENT_CHAPTERS: ChapterDefinition[] = [
     number: 9,
     group: 'development',
     title: { ar: 'الخبرات الصعبة وتفسير ردود الأفعال النفسية', en: 'Difficult Experiences & Reactions' },
-    subtitle: { ar: 'نظرة واعية للصدمة والجهاز العصبي دون تشخيص سريري', en: 'A trauma-informed lens on stress responses and healing' },
+    subtitle: { ar: 'قراءة إرشادية لطيفة لفهم استجابات الضغط واستعادة الشعور بالأمان', en: 'A trauma-informed lens on stress responses and healing' },
     summary: {
       ar: 'يساعدك على فهم ردود فعلك التلقائية (المواجهة، الهروب، التجمّد، الإرضاء) واليقظة المفرطة في ضوء الخبرات الصعبة — كاستجابات حماية طبيعية وليست عيباً فيك.',
       en: 'Helps you understand automatic survival responses (fight, flight, freeze, fawn) and hypervigilance as protective adaptations—never personal flaws.',
@@ -393,8 +401,8 @@ export const DEVELOPMENT_CHAPTERS: ChapterDefinition[] = [
       en: 'What looked like “overreacting” was often a nervous system trying faithfully to keep you safe after a storm.',
     },
     frameworkName: {
-      ar: 'الإطار الواعي بالصدمة (Judith Herman, van der Kolk & Post-Traumatic Growth)',
-      en: 'Trauma-Informed Psychoeducation & Post-Traumatic Growth Framework',
+      ar: 'PTGI (Posttraumatic Growth Inventory — Tedeschi & Calhoun) + إطار التنظيم الذاتي الواعي بالضغط (دون أدوات سريرية كـ PCL-5)',
+      en: 'PTGI (Tedeschi & Calhoun) + Stress-Aware Self-Regulation (No clinical tools like PCL-5)',
     },
     frameworkExplanation: {
       ar: 'يوضّح علم النفس الواعي بالصدمة أن الخبرات القاسية أو المزمنة (فقدان، خذلان، توتر أسري طويل، أزمات) تترك أثراً في الجهاز العصبي وتُنتج استجابات تلقائية للحماية: قتال، هروب، تجمّد، أو إرضاء مفرط. هذا الفصل للتثقيف وفهم الذات فقط وليس أداةً لتشخيص اضطراب كرب ما بعد الصدمة أو بديلاً عن معالج مرخّص.',
@@ -440,14 +448,16 @@ export const DEVELOPMENT_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      { id: 'tr1', subscaleId: 'nervous-calm', text: { ar: 'أستطيع في معظم الأوقات الجلوس بهدوء دون شعور دائم بأن شيئاً سيئاً سيقع فجأة.', en: 'Most days, I can sit calmly without expecting something bad to happen suddenly.' }, sensitive: true },
-      { id: 'tr2', subscaleId: 'nervous-calm', text: { ar: 'أجد نفسي في حالة ترقّب مستمر لنبرة صوت الناس وتعبيراتهم تحسّباً للخطر أو الغضب.', en: 'I find myself constantly scanning people’s tone and expressions to anticipate anger.' }, reverse: true, sensitive: true },
-      { id: 'tr3', subscaleId: 'trigger-clarity', text: { ar: 'عندما أستثار بشدة، أستطيع أحياناً أن أقول لنفسي: «هذا تذكير قديم، أنا بأمان الآن».', en: 'When sharply triggered, I can sometimes remind myself: “This echoes the past; I am safe now.”' }, sensitive: true },
-      { id: 'tr4', subscaleId: 'trigger-clarity', text: { ar: 'عند المواجهة، أُصاب أحياناً بالتجمّد الصامت أو المسارعة لإرضاء الطرف الآخر رغم ألمي.', en: 'In tense moments, I sometimes freeze silently or rush to appease others despite my hurt.' }, reverse: true, sensitive: true },
-      { id: 'tr5', subscaleId: 'nervous-calm', text: { ar: 'أستغرق وقتاً طويلاً حتى يعود جسدي للاسترخاء بعد موقف مربك أو خلاف بسيط.', en: 'My body takes a long time to settle down even after minor friction or surprises.' }, reverse: true, sensitive: true },
-      { id: 'tr6', subscaleId: 'meaning-ptg', text: { ar: 'رغم صعوبة ما مررت به، أشعر أنني أصبحـت أكثر فهماً لنفسي ورحمةً بالآخرين.', en: 'Despite painful chapters, I feel deeper self-understanding and compassion for others.' }, sensitive: true },
-      { id: 'tr7', subscaleId: 'meaning-ptg', text: { ar: 'أستطيع الاعتراف بأن التجارب القاسية آلمتني دون أن تختصر هويتي كلّها.', en: 'I can acknowledge that hardships hurt me without letting them define my whole identity.' }, sensitive: true },
-      { id: 'tr8', subscaleId: 'trigger-clarity', text: { ar: 'تُشعرني بعض الأصوات أو الروائح أو المواقف اليومية بانقباض مفاجئ يذكّرني بحدث سابق.', en: 'Certain cues, tones, or situations unexpectedly stir tension tied to past memories.' }, reverse: true, sensitive: true },
+      { id: 'T9-01', subscaleId: 'nervous-calm', text: { ar: 'أستطيع في معظم الأوقات الجلوس بهدوء دون شعور مستمر بأن خطراً سيقع فجأة.', en: 'Most of the time I can sit calmly without a constant sense that danger will strike suddenly.' }, sensitive: true },
+      { id: 'T9-02', subscaleId: 'nervous-calm', text: { ar: 'أجد نفسي في حالة ترقب دائم لنبرة صوت الناس وتعبيراتهم تحسباً لأي توتر.', en: 'I find myself constantly monitoring people’s tone and expressions for any sign of tension.' }, reverse: true, sensitive: true },
+      { id: 'T9-03', subscaleId: 'trigger-clarity', text: { ar: 'عندما يتسارع توتري بسبب موقف عابر، أستطيع تذكير نفسي بأنني في أمان الآن.', en: 'When tension spikes over a passing event, I can remind myself that I am safe right now.' }, sensitive: true },
+      { id: 'T9-04', subscaleId: 'trigger-clarity', text: { ar: 'عند الخلاف الشديد، أميل إلى التجمّد الصامت أو المسارعة لإرضاء الآخر رغم ضيقي.', en: 'During intense conflict, I tend to freeze silently or rush to appease others despite my distress.' }, reverse: true, sensitive: true },
+      { id: 'T9-05', subscaleId: 'nervous-calm', text: { ar: 'أستغرق وقتاً طويلاً حتى يعود جسدي وذهني إلى الهدوء بعد موقف متوتر أو خلاف بسيط.', en: 'It takes a long time for my body and mind to settle after a tense event or minor disagreement.' }, reverse: true, sensitive: true },
+      { id: 'T9-06', subscaleId: 'meaning-ptg', text: { ar: 'رغم صعوبة ما مررت به سابقاً، أصبحت اليوم أكثر فهماً لنفسي وتعاطفاً مع الآخرين.', en: 'Despite difficult experiences in the past, I now understand myself better and feel more empathy for others.' }, sensitive: true },
+      { id: 'T9-07', subscaleId: 'meaning-ptg', text: { ar: 'أستطيع الاعتراف بأن التجارب الصعبة آلمتني دون أن أسمح لها باختصار هويتي كلها.', en: 'I can acknowledge that hard experiences hurt me without letting them reduce my whole identity.' }, sensitive: true },
+      { id: 'T9-08', subscaleId: 'trigger-clarity', text: { ar: 'تثير فيّ بعض المواقف اليومية انقباضاً مفاجئاً يذكّرني بتجربة قديمة.', en: 'Certain everyday situations trigger a sudden tightness that reminds me of a past experience.' }, reverse: true, sensitive: true },
+      { id: 'T9-09', subscaleId: 'nervous-calm', text: { ar: 'أعرف شخصاً موثوقاً أو جهة مهنية يمكنني اللجوء إليها إذا اشتد الضغط النفسي عليّ.', en: 'I know a trusted person or professional resource I can turn to if psychological strain intensifies.' }, sensitive: true },
+      { id: 'T9-10', subscaleId: 'meaning-ptg', text: { ar: 'ساعدتني بعض التحديات السابقة على إعادة ترتيب أولوياتي وتقدير التفاصيل البسيطة في حياتي.', en: 'Past challenges have helped me reorder my priorities and appreciate simple details in daily life.' }, sensitive: true },
     ],
     exercises: [
       {

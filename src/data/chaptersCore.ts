@@ -7,7 +7,7 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
     group: 'core',
     title: { ar: 'الشخصية وتكوينها', en: 'Personality Architecture' },
     subtitle: {
-      ar: 'قراءة استكشافية لسماتك الخمس الكبرى',
+      ar: 'قراءة إرشادية لاستكشاف أنماط التفكير والتنظيم والتفاعل اليومي',
       en: 'An exploratory view of the Five-Factor traits',
     },
     summary: {
@@ -19,8 +19,8 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
       en: 'Knowing your temperament is not a cage; it is a map that gives you freedom to choose.',
     },
     frameworkName: {
-      ar: 'نموذج العوامل الخمسة الكبرى (Big Five / Five-Factor Model)',
-      en: 'Five-Factor Model (Big Five) Exploratory Framework',
+      ar: 'IPIP-NEO / NEO-PI-R (نموذج العوامل الخمسة الكبرى — Goldberg / Costa & McCrae)',
+      en: 'IPIP-NEO / NEO-PI-R (Big Five / Public-Domain Pool — Goldberg / Costa & McCrae)',
     },
     frameworkExplanation: {
       ar: 'يُعد نموذج العوامل الخمسة (كوستا وماكري) من أكثر النماذج استقراراً ودعماً بالبحوث عبر الثقافات. لا يصنّف الناس إلى قوالب جامدة، بل يقيس ميلاً نسبياً على خمسة محاور: الانفتاح، الضمير الحي والانضباط، الانبساط، الودّ والتعاون، والاستقرار العاطفي. تُستخدم هذه الأداة للتأمل الذاتي وليست مقياساً سريرياً مرخصاً.',
@@ -189,16 +189,16 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      { id: 'p1', subscaleId: 'openness', text: { ar: 'أستمتع بتأمّل الأفكار الجديدة والبحث عن معانٍ أعمق وراء الأشياء اليومية.', en: 'I enjoy reflecting on new ideas and looking for deeper meaning behind everyday events.' } },
-      { id: 'p2', subscaleId: 'openness', text: { ar: 'أفضّل الالتزام بالطرق التقليدية المجرّبة وتجنّب تغيير ما اعتدت عليه.', en: 'I prefer sticking strictly to familiar ways and avoiding unfamiliar approaches.' }, reverse: true },
-      { id: 'p3', subscaleId: 'conscientiousness', text: { ar: 'أُنجز التزاماتي ومهامي المهمة حتى عندما يغيب الحماس اللحظي.', en: 'I follow through on important commitments even when momentary motivation fades.' } },
-      { id: 'p4', subscaleId: 'conscientiousness', text: { ar: 'أجد صعوبة في تنظيم خطواتي وغالباً ما أؤجّل الأمور حتى اللحظة الأخيرة.', en: 'I struggle to organize my steps and often postpone tasks until the last minute.' }, reverse: true },
-      { id: 'p5', subscaleId: 'extraversion', text: { ar: 'أشعر بتجدّد الطاقة والحيوية بعد قضاء وقت في الحديث والتفاعل مع الآخرين.', en: 'I feel recharged and energized after spending time talking and interacting with others.' } },
-      { id: 'p6', subscaleId: 'extraversion', text: { ar: 'أستنزف سريعاً في التجمعات الكبيرة وأحتاج لوقت طويل من الهدوء بمفردي.', en: 'Large gatherings drain me quickly and I need extended quiet solitude afterward.' }, reverse: true },
-      { id: 'p7', subscaleId: 'agreeableness', text: { ar: 'أحرص بصدق على فهم مشاعر الآخرين ومساعدتهم حين يحتاجون إلى دعم.', en: 'I genuinely try to understand others’ feelings and offer support when needed.' } },
-      { id: 'p8', subscaleId: 'agreeableness', text: { ar: 'أميل إلى الريبة السريعة من نوايا الناس وتصعيب التعاون معهم.', en: 'I tend to quickly distrust people’s intentions and keep collaboration guarded.' }, reverse: true },
-      { id: 'p9', subscaleId: 'stability', text: { ar: 'حتى في الأوقات الضاغطة، أستطيع استعادة هدوئي والتفكير بوضوح نسبي.', en: 'Even during stressful periods, I can steady myself and think with relative clarity.' } },
-      { id: 'p10', subscaleId: 'stability', text: { ar: 'يتصاعد قلقي بسرعة وأنشغل طويلاً باحتمال حدوث أسوأ السيناريوهات.', en: 'My worry escalates quickly and I dwell for long stretches on worst-case scenarios.' }, reverse: true },
+      { id: 'P1-01', subscaleId: 'openness', text: { ar: 'أستمتع باستكشاف أفكار جديدة وتجارب لم أعتد عليها.', en: 'I enjoy exploring new ideas and unfamiliar experiences.' } },
+      { id: 'P1-02', subscaleId: 'openness', text: { ar: 'أميل للالتزام بالروتين المألوف وأتردد في تغيير ما تعودت عليه.', en: 'I tend to stick to familiar routines and hesitate to change what I am used to.' }, reverse: true },
+      { id: 'P1-03', subscaleId: 'conscientiousness', text: { ar: 'أُنهي المهام المطلوبة بدقة حتى لو تراجع حماسي المؤقت.', en: 'I finish required tasks thoroughly even when my temporary motivation dips.' } },
+      { id: 'P1-04', subscaleId: 'conscientiousness', text: { ar: 'أؤجّل الأعمال المهمة غالباً حتى تضيق المهلة.', en: 'I often put off important work until the deadline gets tight.' }, reverse: true },
+      { id: 'P1-05', subscaleId: 'extraversion', text: { ar: 'أستعيد نشاطي بعد التفاعل والحديث مع الآخرين.', en: 'I recharge my energy after interacting and talking with others.' } },
+      { id: 'P1-06', subscaleId: 'extraversion', text: { ar: 'أحتاج إلى وقت طويل من العزلة الهادئة بعد التجمعات الاجتماعية.', en: 'I need a long stretch of quiet solitude after social gatherings.' }, reverse: true },
+      { id: 'P1-07', subscaleId: 'agreeableness', text: { ar: 'أحرص على فهم مشاعر الآخرين ومساعدتهم عند الحاجة.', en: 'I make an effort to understand others’ feelings and help them when needed.' } },
+      { id: 'P1-08', subscaleId: 'agreeableness', text: { ar: 'أشك سريعاً في نوايا الناس وأتحفّظ في التعاون معهم.', en: 'I quickly doubt people’s intentions and hesitate to cooperate with them.' }, reverse: true },
+      { id: 'P1-09', subscaleId: 'stability', text: { ar: 'أحافظ على قدر من الهدوء والوضوح الذهني تحت الضغط.', en: 'I maintain a measure of calm and mental clarity under pressure.' } },
+      { id: 'P1-10', subscaleId: 'stability', text: { ar: 'يقلقني احتمال حدوث أسوأ السيناريوهات بسرعة.', en: 'I quickly worry about the worst-case scenarios happening.' }, reverse: true },
     ],
     exercises: [
       {
@@ -269,7 +269,7 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
     number: 2,
     group: 'core',
     title: { ar: 'الذكاء العاطفي والوعي بالمشاعر', en: 'Emotional Intelligence' },
-    subtitle: { ar: 'قراءة المشاعر وتنظيمها وفهم لغة الآخرين', en: 'Awareness, regulation, empathy, and social resonance' },
+    subtitle: { ar: 'تنمية الوعي بالمشاعر وتنظيمها وفهم إشارات التواصل مع الآخرين', en: 'Awareness, regulation, empathy, and social resonance' },
     summary: {
       ar: 'يُبيّن كيف ترصد مشاعرك لحظة نشوئها، وتُميّز رسائلها، وتُنظم انفعالاتك قبل أن تتحوّل إلى ردود فعل تندم عليها.',
       en: 'Explores how clearly you notice emotions, decode their messages, regulate reactions, and attune warmly to others.',
@@ -279,8 +279,8 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
       en: 'Emotions are not enemies to silence, but messengers revealing what truly matters to you.',
     },
     frameworkName: {
-      ar: 'نموذج القدرات والكفاءات العاطفية (Mayer, Salovey & Caruso / Goleman)',
-      en: 'Ability & Competency Models of Emotional Intelligence',
+      ar: 'SSEIT / WLEIS (مقاييس التقرير الذاتي للذكاء العاطفي — مع التنبيه أن MSCEIT اختبار قدرة أدائي)',
+      en: 'SSEIT / WLEIS (Self-Report EI Frameworks — noting MSCEIT is performance-based)',
     },
     frameworkExplanation: {
       ar: 'يرتكز هذا الفصل على أبحاث ماير وسالوفي وكاروسو للذكاء العاطفي بوصفه قدرة قابلة للتعلّم والتنمية، تشمل: إدراك المشاعر وتسميتها بدقة، تنظيم الانفعال، التعاطف المعرفي والوجداني، والمهارة في الحوار وحل الخلاف.',
@@ -333,16 +333,17 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      { id: 'ei1', subscaleId: 'self-awareness', text: { ar: 'أستطيع تسمية الشعور الدقيق الذي أمرّ به (مثل الإحباط أو الخوف أو الحزن) بدلاً من قول «أشعر بالسوء» فقط.', en: 'I can name the exact feeling I am experiencing rather than only saying “I feel bad.”' } },
-      { id: 'ei2', subscaleId: 'self-awareness', text: { ar: 'لا أنتبه لمدى توتّري أو غضبي إلا بعد أن ينتهي الموقف أو أشعر بإرهاق جسدي.', en: 'I usually notice tension or anger only after the moment passes or my body feels exhausted.' }, reverse: true },
-      { id: 'ei3', subscaleId: 'regulation', text: { ar: 'عندما يستفزّني موقف، أستطيع التمهّل لبضع ثوانٍ قبل الرد بالكلام أو التصرف.', en: 'When provoked, I can pause for a few breaths before speaking or reacting.' } },
-      { id: 'ei4', subscaleId: 'regulation', text: { ar: 'تسيطر عليّ موجات الضيق أو الغضب فتدفعني لأقوال أندم عليها لاحقاً.', en: 'Waves of distress or anger quickly push me toward words I later regret.' }, reverse: true },
-      { id: 'ei5', subscaleId: 'empathy', text: { ar: 'ألاحظ بسهولة التغيّر الطفيف في نبرة صوت من أمامي أو لغة جسده حتى لو لم يشتكِ.', en: 'I readily notice subtle shifts in someone’s tone or body language even when unspoken.' } },
-      { id: 'ei6', subscaleId: 'empathy', text: { ar: 'أستغرب أحياناً من شدّة تأثّر الآخرين بأمور أراها بسيطة أو غير مهمة.', en: 'I sometimes feel puzzled why others react so strongly to things that seem minor to me.' }, reverse: true },
-      { id: 'ei7', subscaleId: 'social-skill', text: { ar: 'أستطيع التعبير عن اختلافي مع شخص أحبّه بطريقة تحفظ كرامتنا معاً.', en: 'I can voice disagreement with someone I care about while preserving both of our dignity.' } },
-      { id: 'ei8', subscaleId: 'social-skill', text: { ar: 'أفضّل الصمت والابتعاد تماماً عندما ينشأ خلاف لأن النقاش يشعرني بالتهديد.', en: 'I prefer withdrawing silently when conflict arises because discussion feels threatening.' }, reverse: true },
-      { id: 'ei9', subscaleId: 'self-awareness', text: { ar: 'أُلاحظ كيف يؤثّر مزاجي الحالي في تقييمي للناس والقرارات التي أتخذها.', en: 'I notice how my current mood colors my judgment of people and choices.' } },
-      { id: 'ei10', subscaleId: 'regulation', text: { ar: 'أمتلك طقوساً صحية تساعدني على استعادة توازني عندما تزدحم المشاعر.', en: 'I have healthy practices that help me regain steadiness when feelings run high.' } },
+      { id: 'E2-01', subscaleId: 'self-awareness', text: { ar: 'أستطيع تسمية شعوري بدقة (مثل الإحباط أو التوتر أو الخيبة) دون تعميم.', en: 'I can name my exact feeling (such as frustration, tension, or disappointment) without overgeneralizing.' } },
+      { id: 'E2-02', subscaleId: 'self-awareness', text: { ar: 'لا أنتبه لإرهاقي العاطفي إلا بعد الوصول إلى الاستنزاف.', en: 'I only notice my emotional exhaustion once I feel completely drained.' }, reverse: true },
+      { id: 'E2-03', subscaleId: 'regulation', text: { ar: 'أتوقف لحظة قبل الرد عندما يستفزني موقف ما.', en: 'I pause for a moment before responding when a situation provokes me.' } },
+      { id: 'E2-04', subscaleId: 'regulation', text: { ar: 'تسبقني انفعالاتي أحياناً إلى كلمات أو أفعال أندم عليها.', en: 'My emotions sometimes rush me into words or actions I later regret.' }, reverse: true },
+      { id: 'E2-05', subscaleId: 'empathy', text: { ar: 'ألاحظ تغيّر نبرة الصوت أو لغة الجسد لدى من أتحدث معه.', en: 'I notice shifts in tone of voice or body language in the person I am speaking with.' } },
+      { id: 'E2-06', subscaleId: 'empathy', text: { ar: 'أستغرب من تأثر الآخرين بمواقف أراها بسيطة.', en: 'I am surprised when others are deeply affected by situations I consider minor.' }, reverse: true },
+      { id: 'E2-07', subscaleId: 'social-skill', text: { ar: 'أعبّر عن اختلافي مع من أحب بأسلوب يحفظ الاحترام المتبادل.', en: 'I express disagreement with loved ones in a way that preserves mutual respect.' } },
+      { id: 'E2-08', subscaleId: 'social-skill', text: { ar: 'أتفادى النقاش أو أنسحب تماماً عند ظهور خلاف.', en: 'I avoid discussion or withdraw completely whenever a disagreement appears.' }, reverse: true },
+      { id: 'E2-09', subscaleId: 'self-awareness', text: { ar: 'أدرك كيف يؤثر مزاجي الحالي في حكمي على الأشخاص والقرارات.', en: 'I recognize how my current mood shapes my judgment of people and decisions.' } },
+      { id: 'E2-10', subscaleId: 'regulation', text: { ar: 'أملك ممارسات بسيطة تساعدني على استعادة توازني الانفعالي.', en: 'I have simple practices that help me restore my emotional balance.' } },
+      { id: 'E2-11', subscaleId: 'self-awareness', text: { ar: 'أستطيع التفريق بين «ما أشعر به الآن» و«حقيقة الموقف».', en: 'I can tell the difference between “what I feel right now” and “the facts of the situation.”' } },
     ],
     exercises: [
       {
@@ -410,7 +411,7 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
     number: 3,
     group: 'core',
     title: { ar: 'أنماط التعلق والعلاقات', en: 'Attachment Patterns' },
-    subtitle: { ar: 'كيف تقترب وتثق وتحمي قلبك في العلاقات', en: 'How you seek closeness, trust, and safety in bonds' },
+    subtitle: { ar: 'فهم أساليب القرب والثقة وبناء حدود آمنة في العلاقات', en: 'How you seek closeness, trust, and safety in bonds' },
     summary: {
       ar: 'يضيء أسلوبك العلائقي على بُعدي القلق من الفقد والتجنّب من الاعتماد العاطفي، وتأثيرهما في الزواج والأسرة والصداقات.',
       en: 'Illuminates your tendencies along attachment anxiety and avoidance across romantic, family, and close friendships.',
@@ -420,8 +421,8 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
       en: 'We are not seeking perfection in others, only a bond where being ourselves feels safe.',
     },
     frameworkName: {
-      ar: 'نظرية التعلق للبالغين (Bowlby, Ainsworth & ECR — Brennan, Clark, Shaver)',
-      en: 'Adult Attachment Theory (Bowlby, Ainsworth & ECR Dimensions)',
+      ar: 'ECR-R / ECR-RS (Experiences in Close Relationships – Revised / Relationship Structures — Fraley, Brennan & Shaver)',
+      en: 'ECR-R / ECR-RS (Experiences in Close Relationships — Fraley, Brennan & Shaver)',
     },
     frameworkExplanation: {
       ar: 'تمتد نظرية التعلق لبولبي وآينسورث إلى علاقات البالغين عبر بُعدين مستمرين: الأمان العاطفي (مقابل القلق من الهجر أو عدم القبول) والانفتاح على القرب (مقابل تجنّب الاعتماد). قد يتغيّر نمطك من علاقة لأخرى؛ فالتعلّق المكتسب آمن قابل للنمو في أي عمر.',
@@ -463,15 +464,16 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      { id: 'at1', subscaleId: 'secure-base', text: { ar: 'أشعر في الغالب أنني أستحق علاقات دافئة تحترمن احتياجاتي كما تحترم احتياجات الآخر.', en: 'I generally feel worthy of warm relationships that honor both my needs and theirs.' } },
-      { id: 'at2', subscaleId: 'secure-base', text: { ar: 'عندما أختلف مع شخص عزيز، أثق أننا نستطيع الحديث وإصلاح ما انكسر.', en: 'When I disagree with someone close, I trust we can talk it through and repair.' } },
-      { id: 'at3', subscaleId: 'anxiety-dim', text: { ar: 'أقلق كثيراً عندما يتغيّر أسلوب تواصل شخص مهم لديّ وأفترض أنني أخطأت في حقه.', en: 'I worry sharply when a loved one’s tone shifts and assume I must have done something wrong.' }, reverse: true },
-      { id: 'at4', subscaleId: 'anxiety-dim', text: { ar: 'أستطيع انتظار توضيحٍ صريح بدلاً من الانهيار في التخمينات عند صمت الآخر.', en: 'I can wait for honest clarification instead of spiraling into guesses during silence.' } },
-      { id: 'at5', subscaleId: 'avoidance-dim', text: { ar: 'أشعر بالراحة عند مشاركة ضعفي الحقيقي مع شخص موثوق عندما يشتدّ بي التعب.', en: 'I feel comfortable sharing real vulnerability with someone trustworthy when life gets heavy.' } },
-      { id: 'at6', subscaleId: 'avoidance-dim', text: { ar: 'عندما يصبح شخصٌ قريباً مني جداً، أشعر برغبة مفاجئة في التراجع وحماية مساحتي.', en: 'When someone grows very close to me, I feel a sudden urge to pull back and guard my space.' }, reverse: true },
-      { id: 'at7', subscaleId: 'anxiety-dim', text: { ar: 'أخشى في أعماقي أن يتخلّى عني من أحب إذا رأوا جوانبي غير المثالية.', en: 'Deep down I fear people I love would leave if they saw my imperfect sides.' }, reverse: true },
-      { id: 'at8', subscaleId: 'avoidance-dim', text: { ar: 'أفضّل الاعتماد على نفسي وحدي في كل أزمة حتى لا أحتاج إلى أحد.', en: 'I prefer handling every crisis entirely alone so I never have to rely on anyone.' }, reverse: true },
-      { id: 'at9', subscaleId: 'secure-base', text: { ar: 'أعرف كيف أطالب بمساحة شخصية دون إشعار الطرف الآخر بالنبذ.', en: 'I know how to ask for personal space without making the other person feel pushed away.' } },
+      { id: 'A3-01', subscaleId: 'secure-base', text: { ar: 'أرتاح للعلاقات التي تجمع بين الاحترام المتبادل والوضوح.', en: 'I feel comfortable in relationships that combine mutual respect and clarity.' } },
+      { id: 'A3-02', subscaleId: 'secure-base', text: { ar: 'عند الخلاف مع شخص عزيز، أفضّل معالجة ما حدث بهدوء.', en: 'During a disagreement with someone close, I prefer working through what happened calmly.' } },
+      { id: 'A3-03', subscaleId: 'anxiety-dim', text: { ar: 'يزداد قلقي بشدة إذا تغيّر أسلوب تواصل شخص مهم، وأظن أنني أخطأت.', en: 'My anxiety rises sharply if an important person’s communication shifts, and I assume I did something wrong.' }, reverse: true },
+      { id: 'A3-04', subscaleId: 'anxiety-dim', text: { ar: 'أطلب توضيحاً مباشراً بدلاً من الغرق في التخمين عند الصمت.', en: 'I ask for direct clarification instead of drowning in guesses during silence.' } },
+      { id: 'A3-05', subscaleId: 'avoidance-dim', text: { ar: 'أستطيع إظهار ضعفي الطبيعي أمام شخص أثق به عند التعب.', en: 'I can show my natural vulnerability to someone I trust when I feel weary.' } },
+      { id: 'A3-06', subscaleId: 'avoidance-dim', text: { ar: 'عندما يصبح القرب شديداً، أشعر برغبة ملحّة في الابتعاد لحماية مساحتي.', en: 'When closeness grows intense, I feel a strong urge to pull away to protect my space.' }, reverse: true },
+      { id: 'A3-07', subscaleId: 'anxiety-dim', text: { ar: 'أخشى أن يتخلى عني من أحب إذا رأوا جوانبي غير المثالية.', en: 'I fear that people I love will leave if they see my imperfect sides.' }, reverse: true },
+      { id: 'A3-08', subscaleId: 'avoidance-dim', text: { ar: 'أفضّل الاعتماد على نفسي كلياً في الأزمات كي لا أحتاج لأحد.', en: 'I prefer relying entirely on myself in crises so I never need anyone.' }, reverse: true },
+      { id: 'A3-09', subscaleId: 'secure-base', text: { ar: 'أستطيع طلب مساحة شخصية دون إشعار الطرف الآخر بالرفض.', en: 'I can ask for personal space without making the other person feel rejected.' } },
+      { id: 'A3-10', subscaleId: 'secure-base', text: { ar: 'أستطيع المحافظة على ودي تجاه شخص رغم وجود مسافة أو اختلاف بيننا.', en: 'I can preserve my warmth toward someone even when there is distance or difference between us.' } },
     ],
     exercises: [
       {
@@ -537,7 +539,7 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
     number: 4,
     group: 'core',
     title: { ar: 'استراتيجيات المواجهة والمرونة النفسية', en: 'Coping Strategies & Resilience' },
-    subtitle: { ar: 'كيف تتعامل مع الضغط والأزمات واستنزاف الحياة', en: 'How you navigate strain, setbacks, and uncertainty' },
+    subtitle: { ar: 'تطوير أدوات التكيّف الهادئ والتعامل المتوازن مع الضغوط اليومية', en: 'How you navigate strain, setbacks, and uncertainty' },
     summary: {
       ar: 'يكشف عاداتك عند مواجهة الصعاب: هل تتّجه للحلّ العملي، أم للاحتواء العاطفي، أم للدعم الاجتماعي، أم للانسحاب والتجنّب؟',
       en: 'Reveals your default moves under stress: problem-solving, cognitive reframing, reaching out, or protective avoidance.',
@@ -547,8 +549,8 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
       en: 'Resilience is not refusing to bend in the wind; it is finding your footing again without losing your core.',
     },
     frameworkName: {
-      ar: 'نموذج المواجهة المعرفي-التفاعلي (Lazarus & Folkman / Carver Brief COPE)',
-      en: 'Transactional Model of Coping (Lazarus, Folkman & Carver)',
+      ar: 'Brief-COPE (Carver) — مع استبعاد أي نسبة لمقياس CD-RISC المحمي دون ترخيص',
+      en: 'Brief-COPE (Carver) — excluding unlicensed attribution to commercial CD-RISC',
     },
     frameworkExplanation: {
       ar: 'يوضّح لازاروس وفولكمان أن فاعلية المواجهة تعتمد على ملاءمتها للموقف: المواجهة المركّزة على المشكلة تناسب ما يمكن تغييره، بينما المواجهة المركّزة على الانفعال وإعادة التأطير تناسب ما لا نملك التحكم المباشر به.',
@@ -601,14 +603,16 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      { id: 'cp1', subscaleId: 'problem-focused', text: { ar: 'عندما تظهر مشكلة كبيرة، أحاول وضع خطة بسيطة والبدء بأول خطوة عملية ممكنة.', en: 'When a major problem arises, I draft a simple plan and start with one doable step.' } },
-      { id: 'cp2', subscaleId: 'problem-focused', text: { ar: 'أجد نفسي أستسلم بسرعة أمام التعقيدات وأشعر أن لا جدوى من المحاولة.', en: 'I quickly feel defeated by complexity and assume trying won’t help.' }, reverse: true },
-      { id: 'cp3', subscaleId: 'reframing', text: { ar: 'أحاول بعد الصدمة الأولى أن أبحث عمّا يمكن تعلّمه من الموقف أو كيف أرى الصورة الأوسع.', en: 'After initial shock, I look for what can be learned or a wider perspective.' } },
-      { id: 'cp4', subscaleId: 'reframing', text: { ar: 'أبقى عالقاً طويلاً في لوم نفسي أو تكرار «لو لم يحدث هذا…».', en: 'I stay stuck for long stretches blaming myself or replaying “if only this hadn’t happened.”' }, reverse: true },
-      { id: 'cp5', subscaleId: 'support-seeking', text: { ar: 'أشارك همّي مع شخص موثوق أو مختص عندما أشعر أن الضغط أكبر من طاقتي.', en: 'I reach out to a trusted person or professional when pressure outweighs my reserves.' } },
-      { id: 'cp6', subscaleId: 'support-seeking', text: { ar: 'أخفي ضيقي تماماً حتى أمام أقرب الناس إليّ ولا أطلب المساعدة إلا نادراً.', en: 'I hide my distress even from those closest to me and rarely ask for support.' }, reverse: true },
-      { id: 'cp7', subscaleId: 'non-avoidance', text: { ar: 'أواجه المسؤوليات أو المحادثات غير المريحة بجرعات صغيرة بدلاً من تأجيلها دائماً.', en: 'I approach uncomfortable tasks or talks in small steps instead of delaying indefinitely.' } },
-      { id: 'cp8', subscaleId: 'non-avoidance', text: { ar: 'ألجأ غالباً للتشتيت المستمر (الهاتف، النوم، الانشغال) للهروب من التفكير فيما يقلقني.', en: 'I often turn to constant distraction (scrolling, sleep, overworking) to numb worry.' }, reverse: true },
+      { id: 'C4-01', subscaleId: 'problem-focused', text: { ar: 'أضع خطوة عملية صغيرة للبدء عندما تواجهني مشكلة كبيرة.', en: 'I set one small practical starting step when facing a big problem.' } },
+      { id: 'C4-02', subscaleId: 'problem-focused', text: { ar: 'أستسلم سريعاً أمام التعقيدات وأشعر بعدم جدوى المحاولة.', en: 'I give up quickly when things get complex and feel trying is pointless.' }, reverse: true },
+      { id: 'C4-03', subscaleId: 'reframing', text: { ar: 'أبحث بعد الصدمة الأولى عن معنى أو درس يمكن الاستفادة منه.', en: 'After the initial shock, I look for meaning or a lesson I can carry forward.' } },
+      { id: 'C4-04', subscaleId: 'reframing', text: { ar: 'أستمر طويلاً في لوم نفسي أو اجترار «لو لم يحدث هذا».', en: 'I keep blaming myself for long stretches or replaying “if only this had not happened.”' }, reverse: true },
+      { id: 'C4-05', subscaleId: 'support-seeking', text: { ar: 'أطلب المساندة من شخص موثوق أو مختص عندما يتجاوز الضغط طاقتي.', en: 'I ask for support from a trusted person or specialist when stress exceeds my capacity.' } },
+      { id: 'C4-06', subscaleId: 'support-seeking', text: { ar: 'أُخفي ضيقي حتى عن الأقربين ولا أطلب مساعدة إلا نادراً.', en: 'I hide my distress even from those closest to me and rarely ask for help.' }, reverse: true },
+      { id: 'C4-07', subscaleId: 'non-avoidance', text: { ar: 'أواجه المهام أو المحادثات الصعبة على دفعات قابلة للاحتمال.', en: 'I face difficult tasks or conversations in manageable pieces.' } },
+      { id: 'C4-08', subscaleId: 'non-avoidance', text: { ar: 'ألجأ إلى المشتتات (الهاتف، النوم، الانشغال الزائد) للهروب من القلق.', en: 'I turn to distractions (phone, sleep, overworking) to escape anxiety.' }, reverse: true },
+      { id: 'C4-09', subscaleId: 'reframing', text: { ar: 'أتقبل بعض الظروف التي لا أملك تغييرها دون انهيار كامل.', en: 'I accept certain circumstances I cannot change without falling apart.' } },
+      { id: 'C4-10', subscaleId: 'problem-focused', text: { ar: 'أستفيد من تجاربي السابقة في بناء خطة أهدأ للمستقبل.', en: 'I draw on past experiences to build a calmer plan for the future.' } },
     ],
     exercises: [
       {
@@ -674,7 +678,7 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
     number: 5,
     group: 'core',
     title: { ar: 'القيم الأساسية والدوافع', en: 'Core Values & Motivations' },
-    subtitle: { ar: 'ما الذي يمنح حياتك معنىً واتجاهاً حقيقياً', en: 'What anchors meaning, purpose, and inner alignment' },
+    subtitle: { ar: 'توضيح القيم الشخصية وما يمنح القرارات اليومية معنى واتجاهاً', en: 'What anchors meaning, purpose, and inner alignment' },
     summary: {
       ar: 'يساعدك على التمييز بين ما تريده أنت حقاً وما فرضته عليك التوقعات، عبر محاور الاستقلالية، الكفاءة، الانتماء، والمساهمة.',
       en: 'Helps distinguish what genuinely matters to you from borrowed expectations across autonomy, competence, belonging, and contribution.',
@@ -684,8 +688,8 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
       en: 'When your direction is rooted in honest values, difficult crossroads become clearer.',
     },
     frameworkName: {
-      ar: 'نظرية تقرير المصير (Deci & Ryan) ونظرية القيم الإنسانية (Shalom Schwartz)',
-      en: 'Self-Determination Theory (Deci & Ryan) & Schwartz Basic Values',
+      ar: 'إطار مزدوج: PVQ / Schwartz Values Survey (القيم) + BPNS / SDT (الحاجات النفسية الأساسية)',
+      en: 'Dual Framework: PVQ / Schwartz Values Survey & BPNS / SDT (Basic Psychological Needs)',
     },
     frameworkExplanation: {
       ar: 'تركّز نظرية تقرير المصير على ثلاث حاجات نفسية أساسية للرفاه المستدام: الاستقلالية (الشعور بأنك مؤلّف قراراتك)، الكفاءة (الإحساس بالنمو والقدرة)، والانتماء (الروابط الدافئة). وتُضيف نظرية شوارتز بُعد المساهمة والأمان والنمو.',
@@ -738,14 +742,16 @@ export const CORE_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      { id: 'vl1', subscaleId: 'autonomy', text: { ar: 'أشعر أن اختياراتي الكبرى تعبّر عن قناعاتي الحقيقية لا عن إرضاء توقعات الآخرين.', en: 'My major choices reflect my genuine convictions rather than pleasing expectations.' } },
-      { id: 'vl2', subscaleId: 'autonomy', text: { ar: 'غالباً ما أوافق على قرارات مصيرية لم أرتَح لها لمجرّد تجنّب خيبة أمل من حولي.', en: 'I often accept major paths that feel wrong simply to avoid disappointing others.' }, reverse: true },
-      { id: 'vl3', subscaleId: 'competence', text: { ar: 'أستمتع بتعلّم مهارات جديدة والشعور بأنني أتحسّن خطوة بعد خطوة.', en: 'I enjoy developing new skills and feeling myself grow step by step.' } },
-      { id: 'vl4', subscaleId: 'competence', text: { ar: 'أفقد الحماس للتجربة بسرعة إن لم أتوقّع نتيجة ممتازة من المحاولة الأولى.', en: 'I quickly lose motivation to try unless I expect excellence on the first attempt.' }, reverse: true },
-      { id: 'vl5', subscaleId: 'belonging', text: { ar: 'أُخصّص وقتاً فعلياً لمن أحبّهم حتى في الأسابيع المزدحمة.', en: 'I protect real time for the people I love even during busy weeks.' } },
-      { id: 'vl6', subscaleId: 'belonging', text: { ar: 'يمضي وقت طويل دون أن أستثمر في حديث دافئ وصادق مع أحد.', en: 'Long stretches pass without my investing in warm, honest conversation.' }, reverse: true },
-      { id: 'vl7', subscaleId: 'contribution', text: { ar: 'أشعر بمعنى عميق عندما أساعد غيري أو أضيف شيئاً نافعاً وإن كان صغيراً.', en: 'I feel deep meaning when my effort genuinely helps someone or adds something good.' } },
-      { id: 'vl8', subscaleId: 'contribution', text: { ar: 'أشعر أحياناً أن يومي يمضي بلا اتجاه أو قيمة تتجاوز إنجاز الواجبات.', en: 'My days sometimes feel disconnected from any purpose beyond ticking off chores.' }, reverse: true },
+      { id: 'V5-01', subscaleId: 'autonomy', text: { ar: 'تعبّر قراراتي الكبرى عن قيمي لا عن إرضاء توقعات الآخرين فقط.', en: 'My major decisions reflect my own values rather than merely pleasing others’ expectations.' } },
+      { id: 'V5-02', subscaleId: 'autonomy', text: { ar: 'أتنازل عن مبادئ أرتاح لها لتجنب خيبة أمل المحيطين.', en: 'I compromise principles I feel at ease with just to avoid disappointing those around me.' }, reverse: true },
+      { id: 'V5-03', subscaleId: 'competence', text: { ar: 'أستمتع بتطوير مهاراتي خطوة بخطوة.', en: 'I enjoy developing my skills step by step.' } },
+      { id: 'V5-04', subscaleId: 'competence', text: { ar: 'أفقد حماسي للتجربة بسرعة إذا لم أحقق تفوقاً من المحاولة الأولى.', en: 'I quickly lose enthusiasm for trying if I do not excel on the first attempt.' }, reverse: true },
+      { id: 'V5-05', subscaleId: 'belonging', text: { ar: 'أخصّص وقتاً حقيقياً لمن أحب رغم انشغالي.', en: 'I set aside real time for the people I love despite being busy.' } },
+      { id: 'V5-06', subscaleId: 'belonging', text: { ar: 'تمرّ فترات طويلة دون حوار صادق أو عميق مع أحد.', en: 'Long stretches go by without an honest or deep conversation with anyone.' }, reverse: true },
+      { id: 'V5-07', subscaleId: 'contribution', text: { ar: 'أشعر بقيمة حقيقية عندما أقدّم نفعاً — ولو صغيراً — لغيري.', en: 'I feel genuine worth when I offer something helpful — even small — to others.' } },
+      { id: 'V5-08', subscaleId: 'contribution', text: { ar: 'يقلّ حماسي عندما يمر يومي دون هدف واضح أو أثر.', en: 'My motivation drops when a day passes without a clear purpose or contribution.' }, reverse: true },
+      { id: 'V5-09', subscaleId: 'autonomy', text: { ar: 'أراجع أولوياتي دورياً لئلا تطغى التفاصيل الثانوية على رسالتي.', en: 'I review my priorities regularly so minor details do not overshadow my purpose.' } },
+      { id: 'V5-10', subscaleId: 'belonging', text: { ar: 'أحترم اختلاف قيم الآخرين ما دامت لا تؤذي.', en: 'I respect differences in others’ values as long as they do not cause harm.' } },
     ],
     exercises: [
       {

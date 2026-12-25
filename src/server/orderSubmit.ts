@@ -5,7 +5,13 @@ import { buildCompactPrintHtml } from '../utils/exportCompactHtml.ts';
 import { computeExtendedScoring } from '../utils/extendedScoring.ts';
 import { deriveBookOrderId } from '../utils/mergeEngine.ts';
 import { scoreChapter, suggestBookPhrase } from '../utils/scoring.ts';
+import { getCoverDisplayName, validateCoverName } from '../utils/coverPersonalization.ts';
 import { buildSixChapterPack } from '../utils/sixChapterBlueprint.ts';
+import {
+  applySixChapterOverrides,
+  type SixChapterOverrides,
+  type SixChapterSlotOverride,
+} from '../utils/sixChapterOverrides.ts';
 import {
   RECIPIENT_EMAIL,
   SERVICE_NAME,
@@ -90,12 +96,15 @@ export function validateOrderSubmitPayload(body: unknown): OrderSubmitValidation
 
   const language: Language = body.language === 'en' ? 'en' : 'ar';
 
-  if (typeof body.fullName !== 'string') {
-    return { ok: false, status: 400, error: 'Cover name is required.' };
-  }
-  const fullName = sanitizeHeaderText(body.fullName).slice(0, 120);
-  if (!fullName) {
-    return { ok: false, status: 400, error: 'Cover name is required.' };
+  const fullName =
+    typeof body.fullName === 'string' ? sanitizeHeaderText(body.fullName).slice(0, 120) : '';
+  const nameCheck = validateCoverName(fullName);
+  if (!nameCheck.ok) {
+    return {
+      ok: false,
+      status: 400,
+      error: nameCheck.message?.[language] ?? 'Avoid putting sensitive personal identifiers on the cover.',
+    };
   }
 
   const deliveryMethod: 'whatsapp' | 'email' =
@@ -193,6 +202,25 @@ export interface OrderEmailDispatchResult {
   orderRef: string;
   messageId?: string;
   error?: string;
+  statusCode?: number;
+}
+
+function extractSafeResendError(rawText: string, status: number): string {
+  try {
+    const parsed = JSON.parse(rawText) as { message?: unknown; name?: unknown };
+    const detail =
+      typeof parsed.message === 'string'
+        ? sanitizeHeaderText(parsed.message).slice(0, 220)
+        : typeof parsed.name === 'string'
+          ? sanitizeHeaderText(parsed.name).slice(0, 80)
+          : '';
+    if (detail) {
+      return `HTTP ${status}: ${detail}`;
+    }
+  } catch {
+    // Fall through to status-only message
+  }
+  return `Email service rejected request (HTTP ${status}).`;
 }
 
 export function buildOwnerOrderPackage(payload: ValidatedOrderSubmit) {
@@ -268,7 +296,8 @@ export async function sendCustomerOrderToOwnerViaResend(params: {
   const from = resolveFromAddress(params.fromEnv);
   const { payload } = params;
 
-  const safeName = escapeHtml(payload.fullName);
+  const displayName = getCoverDisplayName(payload.fullName, 'ar');
+  const safeName = escapeHtml(displayName);
   const safeContact = escapeHtml(payload.contactInfo);
   const safeRef = escapeHtml(pkg.orderRef);
   const safeAxes = escapeHtml(pkg.topAxesLabel);
@@ -277,7 +306,7 @@ export async function sendCustomerOrderToOwnerViaResend(params: {
     payload.deliveryMethod === 'email' ? 'البريد الإلكتروني' : 'واتساب';
 
   const ownerReplyText =
-    `مرحباً ${payload.fullName}، وصلني طلب كتابك الشخصي «اكتشف ذاتك» برقم المرجع (${pkg.orderRef}). ` +
+    `مرحباً ${displayName}، وصلني طلب كتابك الشخصي «اكتشف ذاتك» برقم المرجع (${pkg.orderRef}). ` +
     'النسخة جاهزة لديّ حالياً — يمكننا الاتفاق على تحويل الـ 10 دولار وسأرسل لك الكتاب مباشرة بعد التأكيد.';
 
   const directWaUrl =
@@ -302,7 +331,7 @@ export async function sendCustomerOrderToOwnerViaResend(params: {
     ? `<div style="background:#f8ecef;border:1px solid #e2c1c7;color:#6e2731;padding:12px 14px;border-radius:6px;margin:14px 0;font-size:13px;"><strong>تنبيه بوابة الأمان:</strong> تم رصد صياغة تتطلب مراجعة هادئة — يرجى الإبقاء على إحالة المختص اللطيفة في الفصل المعني.</div>`
     : '';
 
-  const subject = `طلب كتاب جديد — ${sanitizeHeaderText(payload.fullName)} (${sanitizeHeaderText(pkg.orderRef)})`;
+  const subject = `طلب كتاب جديد — ${sanitizeHeaderText(displayName)} (${sanitizeHeaderText(pkg.orderRef)})`;
 
   const htmlBody = `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -341,7 +370,7 @@ export async function sendCustomerOrderToOwnerViaResend(params: {
 </html>`;
 
   const textBody = [
-    `طلب كتاب جديد — ${payload.fullName} (${pkg.orderRef})`,
+    `طلب كتاب جديد — ${displayName} (${pkg.orderRef})`,
     `رقم/بريد العميل: ${payload.contactInfo} (${deliveryLabelAr})`,
     `عدد الإجابات: ${pkg.answeredCount}`,
     `أعلى محورين: ${pkg.topAxesLabel}`,
@@ -375,7 +404,7 @@ export async function sendCustomerOrderToOwnerViaResend(params: {
           {
             filename: pkg.bookFilename,
             content: Buffer.from(pkg.bookHtml, 'utf8').toString('base64'),
-            content_type: 'text/html; charset=utf-8',
+            content_type: 'text/html',
           },
           {
             filename: pkg.jsonFilename,
@@ -395,10 +424,14 @@ export async function sendCustomerOrderToOwnerViaResend(params: {
   }
 
   if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    const safeError = extractSafeResendError(errText, response.status);
+    console.warn('Resend rejected owner order email:', safeError);
     return {
       ok: false,
       orderRef: pkg.orderRef,
-      error: `Email service rejected request (HTTP ${response.status}).`,
+      statusCode: response.status,
+      error: safeError,
     };
   }
 
@@ -411,5 +444,240 @@ export async function sendCustomerOrderToOwnerViaResend(params: {
     };
   } catch {
     return { ok: true, orderRef: pkg.orderRef };
+  }
+}
+
+export interface ValidatedOwnerCustomerSend {
+  recipientEmail: string;
+  language: Language;
+  fullName: string;
+  customPhrase: string;
+  bookStartDate: string;
+  answers: Record<string, LikertValue>;
+  notes: Record<string, string>;
+  slotOverrides: SixChapterOverrides;
+}
+
+export type OwnerCustomerSendValidationResult =
+  | { ok: true; data: ValidatedOwnerCustomerSend }
+  | { ok: false; status: 400; error: string };
+
+function sanitizeSlotOverrides(raw: unknown): SixChapterOverrides {
+  if (!isPlainObject(raw)) return {};
+  const out: SixChapterOverrides = {};
+  for (const ch of [1, 2, 3, 4, 5, 6] as const) {
+    const entry = raw[String(ch)];
+    if (!isPlainObject(entry)) continue;
+    const cleaned: SixChapterSlotOverride = {};
+    for (const slot of ['origin_bridge', 'evidence_callout', 'action_7d'] as const) {
+      if (typeof entry[slot] === 'string' && entry[slot].trim().length > 0) {
+        cleaned[slot] = entry[slot].slice(0, 6000);
+      }
+    }
+    if (Object.keys(cleaned).length > 0) {
+      out[ch] = cleaned;
+    }
+  }
+  return out;
+}
+
+export function validateOwnerCustomerSendPayload(
+  body: unknown,
+): OwnerCustomerSendValidationResult {
+  if (!isPlainObject(body)) {
+    return { ok: false, status: 400, error: 'Request body must be a JSON object.' };
+  }
+
+  if (typeof body.recipientEmail !== 'string') {
+    return { ok: false, status: 400, error: 'Customer email address is required.' };
+  }
+  const recipientEmail = sanitizeHeaderText(body.recipientEmail).slice(0, 140);
+  if (!EMAIL_REGEX.test(recipientEmail)) {
+    return { ok: false, status: 400, error: 'Please provide a valid customer email address.' };
+  }
+
+  const language: Language = body.language === 'en' ? 'en' : 'ar';
+  const fullName =
+    typeof body.fullName === 'string' ? sanitizeHeaderText(body.fullName).slice(0, 120) : '';
+  const nameCheck = validateCoverName(fullName);
+  if (!nameCheck.ok) {
+    return {
+      ok: false,
+      status: 400,
+      error: nameCheck.message?.[language] ?? 'Avoid putting sensitive personal identifiers on the cover.',
+    };
+  }
+  const customPhrase =
+    typeof body.customPhrase === 'string' && !CONTROL_CHARS_REGEX.test(body.customPhrase)
+      ? body.customPhrase.trim().slice(0, 240)
+      : '';
+  const bookStartDate =
+    typeof body.bookStartDate === 'string' && ISO_DATE_REGEX.test(body.bookStartDate)
+      ? body.bookStartDate
+      : new Date().toISOString().slice(0, 10);
+
+  const answers: Record<string, LikertValue> = {};
+  if (body.answers !== undefined) {
+    if (!isPlainObject(body.answers)) {
+      return { ok: false, status: 400, error: 'Invalid answers payload.' };
+    }
+    const entries = Object.entries(body.answers);
+    if (entries.length > 220) {
+      return { ok: false, status: 400, error: 'Too many answer entries.' };
+    }
+    for (const [key, val] of entries) {
+      if (
+        key.length > 40 ||
+        CONTROL_CHARS_REGEX.test(key) ||
+        !(val === 'skip' || val === 1 || val === 2 || val === 3 || val === 4 || val === 5)
+      ) {
+        continue;
+      }
+      answers[key] = val;
+    }
+  }
+
+  const notes: Record<string, string> = {};
+  if (body.notes !== undefined) {
+    if (!isPlainObject(body.notes)) {
+      return { ok: false, status: 400, error: 'Invalid notes payload.' };
+    }
+    const entries = Object.entries(body.notes);
+    if (entries.length > 40) {
+      return { ok: false, status: 400, error: 'Too many note entries.' };
+    }
+    for (const [key, val] of entries) {
+      if (key.length > 60 || CONTROL_CHARS_REGEX.test(key) || typeof val !== 'string') {
+        continue;
+      }
+      notes[key] = val.slice(0, 5000);
+    }
+  }
+
+  const slotOverrides = sanitizeSlotOverrides(body.slotOverrides);
+
+  return {
+    ok: true,
+    data: {
+      recipientEmail,
+      language,
+      fullName,
+      customPhrase,
+      bookStartDate,
+      answers,
+      notes,
+      slotOverrides,
+    },
+  };
+}
+
+export async function sendBookToCustomerViaResend(params: {
+  apiKey: string;
+  fromEnv?: string;
+  payload: ValidatedOwnerCustomerSend;
+}): Promise<OrderEmailDispatchResult> {
+  const { payload } = params;
+  const answeredCount = Object.keys(payload.answers).length;
+  const orderRef = deriveBookOrderId(payload.bookStartDate, answeredCount);
+  const safeSlug = buildSafeRefSlug(orderRef);
+  const bookFilename = `discover-yourself-${safeSlug}.html`;
+
+  const basePack = buildSixChapterPack(payload.answers, payload.notes, orderRef);
+  const finalPack = applySixChapterOverrides(basePack, payload.slotOverrides, payload.language);
+  const bookHtml = buildCompactPrintHtml({
+    fullName: payload.fullName,
+    issueDate: payload.bookStartDate,
+    chapters: ALL_CHAPTERS,
+    pack: finalPack,
+  });
+
+  const from = resolveFromAddress(params.fromEnv);
+  const displayName = getCoverDisplayName(payload.fullName, payload.language);
+  const safeName = escapeHtml(displayName);
+  const safeRef = escapeHtml(orderRef);
+
+  const isEn = payload.language === 'en';
+  const subject = isEn
+    ? `Your Discover Yourself Personal Book (${sanitizeHeaderText(orderRef)})`
+    : `كتابك الشخصي «اكتشف ذاتك» — ${sanitizeHeaderText(displayName)} (${sanitizeHeaderText(orderRef)})`;
+
+  const htmlBody = isEn
+    ? `<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="UTF-8" /></head>
+<body style="font-family:Arial,sans-serif;background:#f7f5f0;color:#222629;padding:24px;line-height:1.7;">
+  <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2ddd2;border-radius:10px;padding:24px;">
+    <h1 style="margin:0 0 10px;font-size:22px;color:#1f3a3d;">Thank you, ${safeName}</h1>
+    <p style="margin:0 0 12px;font-size:14px;">Your payment has been confirmed and your personalized <strong>Discover Yourself</strong> book (Ref: <strong>${safeRef}</strong>) is attached to this email.</p>
+    <p style="margin:0 0 12px;font-size:13px;color:#5f6769;">To save it as a PDF: open the attached <strong>${escapeHtml(bookFilename)}</strong> file in your browser, press <strong>Print → Save as PDF</strong> (A4 portrait, 100% scale).</p>
+    <p style="margin:16px 0 0;font-size:12px;color:#5f6769;">Wishing you clarity and gentle growth.</p>
+  </div>
+</body></html>`
+    : `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /></head>
+<body style="font-family:Tajawal,Arial,sans-serif;background:#f7f5f0;color:#222629;padding:24px;line-height:1.85;">
+  <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2ddd2;border-radius:10px;padding:24px;">
+    <h1 style="margin:0 0 10px;font-size:22px;color:#1f3a3d;">شكراً لك، ${safeName}</h1>
+    <p style="margin:0 0 12px;font-size:14px;">تم تأكيد استلام الدفع وإرفاق نسختك الشخصية المخصّصة من كتاب <strong>«اكتشف ذاتك»</strong> (رقم المرجع: <strong>${safeRef}</strong>).</p>
+    <p style="margin:0 0 12px;font-size:13px;color:#5f6769;">للحفظ بصيغة PDF: افتح الملف المرفق <strong>${escapeHtml(bookFilename)}</strong> في المتصفح ثم اضغط <strong>طباعة ← حفظ بصيغة PDF</strong> (مقاس A4 عمودي، مقياس 100%).</p>
+    <p style="margin:16px 0 0;font-size:12px;color:#5f6769;">نتمنى لك رحلة صادقة ومفيدة نحو فهم ذاتك بوضوح.</p>
+  </div>
+</body></html>`;
+
+  const textBody = isEn
+    ? `Thank you, ${displayName}.\nYour payment is confirmed and your Discover Yourself book (${orderRef}) is attached as ${bookFilename}.\nOpen it in your browser and choose Print -> Save as PDF (A4 portrait, 100% scale).`
+    : `شكراً لك ${displayName}.\nتم تأكيد استلام الدفع وإرفاق كتابك الشخصي «اكتشف ذاتك» (${orderRef}) باسم ${bookFilename}.\nافتح الملف في المتصفح ثم اختر طباعة ← حفظ بصيغة PDF (A4 عمودي، مقياس 100%).`;
+
+  let response: Response;
+  try {
+    response = await fetch(RESEND_EMAILS_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${params.apiKey}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': `discover-yourself:customer:${orderRef}:${Date.now()}`,
+      },
+      body: JSON.stringify({
+        from,
+        to: [payload.recipientEmail],
+        subject,
+        html: htmlBody,
+        text: textBody,
+        attachments: [
+          {
+            filename: bookFilename,
+            content: Buffer.from(bookHtml, 'utf8').toString('base64'),
+            content_type: 'text/html',
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+    });
+  } catch {
+    return {
+      ok: false,
+      orderRef,
+      error: 'Unable to reach email service right now.',
+    };
+  }
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    const safeError = extractSafeResendError(errText, response.status);
+    console.warn('Resend rejected customer delivery email:', safeError);
+    return {
+      ok: false,
+      orderRef,
+      statusCode: response.status,
+      error: safeError,
+    };
+  }
+
+  try {
+    const data = (await response.json()) as { id?: unknown };
+    return {
+      ok: true,
+      orderRef,
+      messageId: typeof data.id === 'string' ? data.id : undefined,
+    };
+  } catch {
+    return { ok: true, orderRef };
   }
 }

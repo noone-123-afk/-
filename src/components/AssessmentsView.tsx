@@ -3,6 +3,10 @@ import { ArrowLeft, ArrowRight, BookOpen, Check, Lock } from 'lucide-react';
 import { SubscaleBars } from './Charts';
 import { ParadoxTeaserCard } from './ParadoxTeaserCard';
 import { OE_QUESTIONS } from '../data/assessmentSchema';
+import {
+  getAccreditationCard,
+  INTERNAL_SCALE_PROTOCOL,
+} from '../data/scientificAccreditation';
 import { t } from '../data/uiStrings';
 import { computeExtendedScoring } from '../utils/extendedScoring';
 import type {
@@ -145,11 +149,30 @@ export function AssessmentsView({
           </div>
         </div>
 
+        {(filter === 'all' || filter === 'core') && (
+          <details className="bg-card border border-rule rounded-xl px-5 py-3.5 text-xs leading-6 text-ink-muted">
+            <summary className="cursor-pointer font-semibold text-lapis select-none">
+              {INTERNAL_SCALE_PROTOCOL.title[lang]} —{' '}
+              <span className="font-normal text-ink-muted">
+                {lang === 'ar'
+                  ? 'مقياس ليكرت (1–5 + تخطي)، العكس (6−X)، وبوابة الأمان (الفصول 1–9 والبطارية الموسّعة)'
+                  : 'Likert (1–5 + Skip), Reverse (6−X) & Safety Gate (Chapters 1–9 & Extended Battery)'}
+              </span>
+            </summary>
+            <div className="pt-3 mt-3 border-t border-rule space-y-2">
+              <p className="text-ink">{INTERNAL_SCALE_PROTOCOL.likertRule[lang]}</p>
+              <p>{INTERNAL_SCALE_PROTOCOL.reverseRule[lang]}</p>
+              <p>{INTERNAL_SCALE_PROTOCOL.safetyGateRule[lang]}</p>
+              <p className="text-bronze">{INTERNAL_SCALE_PROTOCOL.licensingRule[lang]}</p>
+            </div>
+          </details>
+        )}
+
         {(filter === 'all' || filter === 'extended') && (
           <div className="bg-surface border border-rule rounded-xl px-5 py-4 text-xs leading-relaxed text-ink-muted">
             {lang === 'ar'
-              ? 'إضافة جديدة — البطارية الأصلية للمنصة (6 محاور + 4 بنود صدق واتساق = 41 بنداً): صُمِّمت كأداة استكشافية أصلية مستلهمة من الأبحاث المفتوحة في التعلّق والأنظمة الأسرية والمخططات دون نسخ أي مقياس تجاري محمي مثل CTQ-SF أو YSQ أو ECR-R، وتُدمَج نتائجها مع قواعد التناقض وحارس الأمان داخل كتابك المخصّص.'
-              : 'New Addition — Original Platform Battery (6 axes + 4 validity items = 41 items): authored specifically as an exploratory tool grounded in open psychological theory without copying proprietary instruments such as CTQ-SF, YSQ, or ECR-R, integrated with contradiction flags and Safety Gate inside your personalized book.'}
+              ? 'إضافة جديدة — البطارية الأصلية للمنصة (60 بنداً في 6 محاور + 4 بنود صدق واتساق = 64 بنداً): صُمِّمت كأداة استكشافية أصلية مستلهمة من الأبحاث المفتوحة في التعلّق والأنظمة الأسرية والمخططات دون نسخ أي مقياس تجاري محمي مثل CTQ-SF أو YSQ أو ECR-R، وتُدمَج نتائجها مع قواعد التناقض وحارس الأمان داخل كتابك المخصّص.'
+              : 'New Addition — Original Platform Battery (60 items across 6 axes + 4 validity items = 64 items): authored specifically as an exploratory tool grounded in open psychological theory without copying proprietary instruments such as CTQ-SF, YSQ, or ECR-R, integrated with contradiction flags and Safety Gate inside your personalized book.'}
           </div>
         )}
 
@@ -349,6 +372,64 @@ export function AssessmentsView({
             {activeChapter.sensitiveNotice[lang]}
           </div>
         )}
+
+        {(() => {
+          const card = getAccreditationCard(activeChapter.id);
+          if (!card) return null;
+          return (
+            <details className="bg-surface/70 border border-rule rounded-xl px-4 py-3 text-xs leading-6 text-ink-muted">
+              <summary className="cursor-pointer font-semibold text-lapis select-none">
+                {lang === 'ar'
+                  ? `بطاقة الاعتماد العلمي · الفصل ${card.chapterNumber} (${card.targetItemRange.ar})`
+                  : `Scientific Accreditation Card · Chapter ${card.chapterNumber} (${card.targetItemRange.en})`}
+              </summary>
+              <div className="mt-3 pt-3 border-t border-rule grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <span className="font-semibold text-ink block">
+                    {lang === 'ar' ? 'الأداة / الإطار العلمي المعتمد' : 'Framework / Instrument Basis'}
+                  </span>
+                  <span>{card.frameworkTitle[lang]}</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-ink block">
+                    {lang === 'ar' ? 'أصحاب الاختبار / النظرية' : 'Theorists / Authors'}
+                  </span>
+                  <span>{card.theorists[lang]}</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-ink block">
+                    {lang === 'ar' ? 'أبعاد القياس' : 'Measured Dimensions'}
+                  </span>
+                  <span>{card.dimensions[lang]}</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-ink block">
+                    {lang === 'ar' ? 'آلية الاختيار' : 'Selection Rationale'}
+                  </span>
+                  <span>{card.selectionRationale[lang]}</span>
+                </div>
+                <div className="md:col-span-2">
+                  <span className="font-semibold text-ink block">
+                    {lang === 'ar' ? 'تدقيق التطابق البُعدي' : 'Dimensional Alignment Audit'}
+                  </span>
+                  <span>{card.alignmentAudit[lang]}</span>
+                </div>
+                <div className="md:col-span-2">
+                  <span className="font-semibold text-ink block">
+                    {lang === 'ar' ? 'مصدر التحكيم والمرجعية' : 'Peer-Review & Reference Basis'}
+                  </span>
+                  <span>{card.referenceSource[lang]}</span>
+                </div>
+                <div className="md:col-span-2 rounded-lg bg-bronze-soft/60 border border-bronze/30 px-3 py-2 text-ink">
+                  <strong className="text-bronze">
+                    {lang === 'ar' ? 'تنبيه حقوق الملكية العلمية: ' : 'Licensing Note: '}
+                  </strong>
+                  {card.licensingNote[lang]}
+                </div>
+              </div>
+            </details>
+          );
+        })()}
 
         <div className="border-b border-rule flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-5">

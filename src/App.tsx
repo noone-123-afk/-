@@ -85,8 +85,9 @@ function loadInitialState(): UserState {
 const VALID_VIEWS: ViewRoute[] = ['home', 'assessments', 'journey', 'book', 'owner'];
 
 function readInitialView(): ViewRoute {
-  const hash = window.location.hash.replace('#', '').trim() as ViewRoute;
-  return VALID_VIEWS.includes(hash) ? hash : 'home';
+  const raw = window.location.hash.replace(/^#/, '').trim();
+  const route = raw.split('?')[0] as ViewRoute;
+  return VALID_VIEWS.includes(route) ? route : 'home';
 }
 
 export default function App() {
@@ -236,7 +237,20 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-paper text-ink">
+    <div className="relative min-h-screen flex flex-col bg-paper text-ink">
+      {/* Subtle site-wide watermark (screen only, never blocks clicks or readability) */}
+      <div
+        aria-hidden="true"
+        className="no-print pointer-events-none select-none fixed inset-0 z-0 flex items-center justify-center overflow-hidden"
+      >
+        <img
+          src="/assets/aistudio/c2f72a4f-8d8a-4dc1-b065-694116b8c717_6a89e507.webp"
+          alt=""
+          referrerPolicy="no-referrer"
+          className="w-[340px] sm:w-[460px] max-w-[82vw] h-auto object-contain opacity-[0.045]"
+        />
+      </div>
+
       <Header
         lang={state.language}
         activeView={activeView}
@@ -249,7 +263,7 @@ export default function App() {
         }
       />
 
-      <main className="flex-1">
+      <main className="relative z-10 flex-1">
         {activeView === 'home' && (
           <HomeView
             lang={state.language}

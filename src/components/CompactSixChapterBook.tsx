@@ -11,6 +11,10 @@ import type {
   SixChapterPack,
 } from '../utils/sixChapterBlueprint';
 
+const BRAND_LOGO_URL =
+  '/assets/aistudio/c2f72a4f-8d8a-4dc1-b065-694116b8c717_6a89e507.webp';
+const BOOK_COVER_IMG = '/src/assets/images/calm_modern_cover_1798159397337.jpg';
+
 interface CompactSixChapterBookProps {
   lang: Language;
   fullName: string;
@@ -71,17 +75,29 @@ export function CompactSixChapterBook({
     children: React.ReactNode,
   ) => (
     <div key={`compact-p-${pageNumber}`} className={pageClass}>
-      <div className="w-full max-w-full min-w-0 box-border h-full min-h-[680px] flex flex-col justify-between bg-white text-[#222629] p-6 sm:p-9 print:p-4 overflow-hidden">
-        <div className="flex items-center justify-between gap-4 border-b border-[#e2ddd2] pb-3 text-[11px] text-[#5f6769] min-w-0">
+      <div className="relative w-full max-w-full min-w-0 box-border h-full min-h-[680px] flex flex-col justify-between bg-white text-[#222629] p-6 sm:p-9 print:p-4 overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden"
+        >
+          <img
+            src={BRAND_LOGO_URL}
+            alt=""
+            referrerPolicy="no-referrer"
+            className="w-[240px] sm:w-[290px] max-w-[60%] h-auto object-contain opacity-[0.038] print:opacity-[0.035]"
+          />
+        </div>
+
+        <div className="relative z-10 flex items-center justify-between gap-4 border-b border-[#e2ddd2] pb-3 text-[11px] text-[#5f6769] min-w-0">
           <span className="truncate">{runningLabel}</span>
           <span className="whitespace-nowrap shrink-0">{displayName}</span>
         </div>
 
-        <div className="py-6 print:py-4 flex-1 flex flex-col justify-start space-y-4 min-w-0">
+        <div className="relative z-10 py-6 print:py-4 flex-1 flex flex-col justify-start space-y-4 min-w-0">
           {children}
         </div>
 
-        <div className="flex items-center justify-between gap-4 border-t border-[#e2ddd2] pt-3 text-[11px] text-[#5f6769] tabular-nums min-w-0">
+        <div className="relative z-10 flex items-center justify-between gap-4 border-t border-[#e2ddd2] pt-3 text-[11px] text-[#5f6769] tabular-nums min-w-0">
           <span className="truncate">
             {lang === 'ar'
               ? 'خريطة الذات والنشأة • إطار استكشاف ذاتي'
@@ -107,36 +123,61 @@ export function CompactSixChapterBook({
       {/* Page 1: Cover (#1f3a3d teal gradient + #b88b4a matte gold border frame) */}
       {showPage(1) && (
       <div className={pageClass}>
-        <div className="relative w-full max-w-full box-border h-full min-h-[760px] print:min-h-[260mm] flex flex-col justify-between p-10 sm:p-14 print:p-12 text-white overflow-hidden bg-gradient-to-br from-[#1f3a3d] to-[#142628]">
+        <div className="relative w-full max-w-full box-border h-full min-h-[760px] print:min-h-[260mm] flex flex-col justify-between p-10 sm:p-12 print:p-10 text-white overflow-hidden bg-gradient-to-b from-[#132c33] via-[#1c4048] to-[#11252b]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-6 sm:inset-8 border border-[#b88b4a]/45"
+            className="pointer-events-none absolute inset-5 sm:inset-7 border border-[#b88b4a]/40"
           />
 
-          <div className="relative z-10 text-xs font-bold tracking-wider text-[#b88b4a]">
-            {lang === 'ar'
-              ? 'نسخة تحليلية مخصّصة • إطار استكشاف ذاتي'
-              : 'PERSONALIZED ANALYTICAL EDITION • SELF-EXPLORATION'}
+          <div className="relative z-10 flex items-start justify-between gap-4">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#0d2026]/90 border border-[#b88b4a]/40 p-1.5 shadow-sm flex items-center justify-center shrink-0">
+              <img
+                src={BRAND_LOGO_URL}
+                alt={s.brand}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <div className={`text-xs font-bold text-[#d8be8a] text-end pt-1 ${lang === 'en' ? 'tracking-wider' : ''}`}>
+              {lang === 'ar'
+                ? 'نسخة تحليلية مخصّصة • إطار استكشاف ذاتي'
+                : 'PERSONALIZED ANALYTICAL EDITION • SELF-EXPLORATION'}
+            </div>
           </div>
 
-          <div className="relative z-10 space-y-4 text-start my-auto">
-            <h1 className="font-editorial text-4xl sm:text-5xl font-bold leading-snug text-white">
-              {lang === 'ar' ? 'خريطة الذات والنشأة' : 'Map of Self & Origins'}
-            </h1>
-            <p className="text-base text-[#d7e0e1] max-w-md leading-relaxed">
-              {lang === 'ar'
-                ? 'قراءة منظّمة في جذور ردود الفعل، أنماط التعلّق، والمخططات الدفاعية المستخلصة من إجاباتك.'
-                : 'A structured reading of reaction roots, attachment patterns, and defensive habits drawn from your responses.'}
-            </p>
-            <p className="font-editorial text-sm text-[#d7e0e1]/85 max-w-md pt-1">
-              «{bookPhrase[lang]}»
-            </p>
+          <div className="relative z-10 flex flex-col items-center text-center space-y-5 my-auto py-4">
+            <div className="space-y-2">
+              <h1 className="font-editorial text-4xl sm:text-5xl font-bold leading-snug text-white">
+                {lang === 'ar' ? 'خريطة الذات والنشأة' : 'Map of Self & Origins'}
+              </h1>
+              <p className="text-sm sm:text-base text-[#d7e0e1] max-w-md leading-relaxed">
+                {lang === 'ar'
+                  ? 'قراءة منظّمة في جذور ردود الفعل، أنماط التعلّق، والمخططات الدفاعية المستخلصة من إجاباتك.'
+                  : 'A structured reading of reaction roots, attachment patterns, and defensive habits drawn from your responses.'}
+              </p>
+            </div>
 
-            <div className="border-s-4 border-[#b88b4a] ps-4 mt-8 space-y-1">
+            <div className="w-full max-w-[340px] rounded-2xl overflow-hidden border border-[#b88b4a]/45 shadow-[0_14px_38px_-12px_rgba(0,0,0,0.45)] bg-[#142e35]">
+              <div className="relative w-full aspect-[4/3] overflow-hidden">
+                <img
+                  src={BOOK_COVER_IMG}
+                  alt={s.brand}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover object-center scale-[1.03]"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
               <div className="text-xs text-[#b7c4c6]">
                 {lang === 'ar' ? 'أُعِدَّ هذا الكتاب خصيصاً لـ:' : 'Prepared exclusively for:'}
               </div>
               <div className="text-2xl font-bold text-white">{displayName}</div>
+              {bookPhrase[lang].trim() && (
+                <p className="font-editorial text-sm text-[#e6dfd1] max-w-md pt-1">
+                  «{bookPhrase[lang].trim()}»
+                </p>
+              )}
             </div>
           </div>
 
@@ -196,13 +237,22 @@ export function CompactSixChapterBook({
             </li>
           </ul>
 
-          <div className="mt-auto bg-[#f7f5f0] border-s-4 border-[#1f3a3d] rounded px-4 py-3.5 text-xs leading-relaxed text-[#5f6769]">
-            <strong className="text-[#1f3a3d]">
-              {lang === 'ar' ? 'تنبيه منهجي وأخلاقي: ' : 'Methodological & Ethical Notice: '}
-            </strong>
-            {lang === 'ar'
-              ? 'يمثّل هذا الكتاب أداة تأمل واستكشاف ذاتي مبنية على إجابات المستخدم ومؤشرات إحصائية غير تشخيصية. لا يُعدّ هذا المحتوى بديلاً عن التشخيص الطبي أو النفسي السريري أو جلسات العلاج المختص.'
-              : 'This book is a reflective self-exploration tool grounded in user responses and non-diagnostic indicators. It never replaces clinical diagnosis or licensed therapy.'}
+          <div className="mt-auto bg-[#f7f5f0] border-s-4 border-[#1f3a3d] rounded px-4 py-3.5 text-xs leading-6 text-[#5f6769] space-y-1.5">
+            <div>
+              <strong className="text-[#1f3a3d]">
+                {lang === 'ar'
+                  ? 'إخلاء المسؤولية العلمية والحدود الإرشادية: '
+                  : 'Educational Guidance & Scientific Disclaimer: '}
+              </strong>
+              {lang === 'ar'
+                ? 'هذا الكتاب مادة إرشادية وتثقيفية مخصّصة للتأمل والاستكشاف الذاتي، وليس تشخيصاً إكلينيكياً ولا بديلاً عن المرشد النفسي أو الطبيب المختص. تُحفظ إجاباتك محلياً في جهازك ولا ندّعي تقديم قياس سريري مرخّص؛ ولا تُرسل بيانات الطلب إلا عند اختيارك لطلب تجهيز الكتاب.'
+                : 'This book is a personalized educational and guidance resource—not a clinical diagnosis or substitute for a licensed counselor or physician. Responses remain local on your device unless you explicitly submit an order; no licensed clinical measurement is claimed.'}
+            </div>
+            <div className="text-[11px] text-[#1f3a3d]">
+              {lang === 'ar'
+                ? 'مراجعة منهجية وإرشادية وفق أطر الإرشاد التربوي والتثقيف النفسي — لا تُعدّ شهادة تشخيص فردي.'
+                : 'Methodological review aligned with educational-counseling frameworks — not an individual diagnostic certificate.'}
+            </div>
           </div>
         </>,
       )}

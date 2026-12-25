@@ -1,5 +1,5 @@
-import { EXTENDED_AXES_META, EXTENDED_BATTERY_CHAPTERS } from '../data/extendedBattery';
-import type { ExtendedAxisId, Language, LikertValue } from '../types/platform';
+import { EXTENDED_AXES_META, EXTENDED_BATTERY_CHAPTERS } from '../data/extendedBattery.ts';
+import type { ExtendedAxisId, Language, LikertValue } from '../types/platform.ts';
 
 export type AxisBand = 'low' | 'moderate' | 'high' | 'unanswered';
 export type ValidityStatus = 'incomplete' | 'valid' | 'valid_with_caveat' | 'high_idealization';
@@ -47,7 +47,15 @@ export interface ScoringOutputJson {
     disclaimer_required: true;
     original_non_proprietary_items: true;
   };
-  reverse_scored_items: ('EC-5' | 'EC-6' | 'EC-7' | 'EM-1' | 'VL-3' | 'V-3')[];
+  reverse_scored_items: (
+    | 'EC-5' | 'EC-6' | 'EC-7' | 'EC-9'
+    | 'EM-1' | 'EM-8' | 'EM-10'
+    | 'PR-8' | 'PR-10'
+    | 'TS-9'
+    | 'AB-8' | 'AB-10'
+    | 'DS-9'
+    | 'VL-3' | 'V-3'
+  )[];
   axes: Record<ExtendedAxisId, AxisScoreResult>;
   validity: {
     idealization_index: number | null;
@@ -67,13 +75,14 @@ export interface ScoringOutputJson {
 }
 
 const AXIS_ORDER: ExtendedAxisId[] = ['EC', 'EM', 'PR', 'TS', 'AB', 'DS'];
-const REVERSE_ITEMS_LIST: ('EC-5' | 'EC-6' | 'EC-7' | 'EM-1' | 'VL-3' | 'V-3')[] = [
-  'EC-5',
-  'EC-6',
-  'EC-7',
-  'EM-1',
-  'VL-3',
-  'V-3',
+const REVERSE_ITEMS_LIST: ScoringOutputJson['reverse_scored_items'] = [
+  'EC-5', 'EC-6', 'EC-7', 'EC-9',
+  'EM-1', 'EM-8', 'EM-10',
+  'PR-8', 'PR-10',
+  'TS-9',
+  'AB-8', 'AB-10',
+  'DS-9',
+  'VL-3', 'V-3',
 ];
 const REVERSE_ITEMS = new Set<string>(REVERSE_ITEMS_LIST);
 

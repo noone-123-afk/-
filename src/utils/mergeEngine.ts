@@ -1,17 +1,17 @@
-import { EXTENDED_AXES_META } from '../data/extendedBattery';
+import { EXTENDED_AXES_META } from '../data/extendedBattery.ts';
 import type {
   BilingualText,
   ChapterDefinition,
   ChapterScore,
   ExtendedAxisId,
   LikertValue,
-} from '../types/platform';
+} from '../types/platform.ts';
 import {
   computeExtendedScoring,
   getAxisBand,
   type AxisBand,
   type ScoringOutputJson,
-} from './extendedScoring';
+} from './extendedScoring.ts';
 
 export type InjectionSlotName = 'origin_bridge' | 'evidence_callout' | 'action_7d';
 

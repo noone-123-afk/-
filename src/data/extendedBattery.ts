@@ -79,8 +79,8 @@ export const EXTENDED_AXES_META: Record<ExtendedAxisId, ExtendedAxisMeta> = {
     id: 'EM',
     code: 'EM',
     label: {
-      ar: 'الإهمال العاطفي والمرآة',
-      en: 'Emotional Mirroring & Neglect',
+      ar: 'مؤشر الاستجابة العاطفية والاعتراف بالاحتياج',
+      en: 'Emotional Responsiveness & Need Recognition',
     },
     weight: 1.2,
     frameworkRef: {
@@ -386,72 +386,16 @@ export const EXTENDED_BATTERY_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      {
-        id: 'EC-1',
-        subscaleId: 'EC',
-        weight: 1.0,
-        text: {
-          ar: 'كان المزاج العام في بيتنا أثناء طفولتي يمكن التنبؤ به قبل أن أتكلم.',
-          en: 'The general mood in our home during childhood was predictable before I spoke.',
-        },
-      },
-      {
-        id: 'EC-2',
-        subscaleId: 'EC',
-        weight: 1.0,
-        text: {
-          ar: 'عندما كان يحدث خطأ في المنزل، كنت أعرف غالباً ما الذي سيترتب عليه.',
-          en: 'When a mistake happened at home, I usually knew what would follow.',
-        },
-      },
-      {
-        id: 'EC-3',
-        subscaleId: 'EC',
-        weight: 1.2,
-        text: {
-          ar: 'كنت أشعر أن عليّ "قراءة الجو" قبل طلب أي شيء من الكبار.',
-          en: 'I felt I had to “read the room” before asking adults for anything.',
-        },
-      },
-      {
-        id: 'EC-4',
-        subscaleId: 'EC',
-        weight: 1.1,
-        text: {
-          ar: 'كان التعبير عن الخلاف بين الكبار يترك أثراً ثقيلاً في البيت بدلاً من أن يتم بهدوء.',
-          en: 'Disagreements among adults tended to leave a heavy atmosphere at home rather than resolving calmly.',
-        },
-      },
-      {
-        id: 'EC-5',
-        subscaleId: 'EC',
-        weight: 1.0,
-        reverse: true,
-        text: {
-          ar: 'كنت أجد مساحة آمنة للحديث دون خوف من السخرية أو التقليل.',
-          en: 'I had a safe space to speak without fear of mockery or belittling.',
-        },
-      },
-      {
-        id: 'EC-6',
-        subscaleId: 'EC',
-        weight: 1.1,
-        reverse: true,
-        text: {
-          ar: 'كانت القواعد في طفولتي ثابتة وليست مرتبطة بتقلّب المزاج.',
-          en: 'Rules in my childhood were steady rather than tied to shifting moods.',
-        },
-      },
-      {
-        id: 'EC-7',
-        subscaleId: 'EC',
-        weight: 1.0,
-        reverse: true,
-        text: {
-          ar: 'شعرتُ أن البيت كان مكاناً للتعافي لا للاستنفار.',
-          en: 'Home felt like a place to recover rather than stay on edge.',
-        },
-      },
+      { id: 'EC-1', subscaleId: 'EC', weight: 1.0, text: { ar: 'كان من السهل توقّع ردود أفعال الكبار في المنزل قبل أن أتحدث.', en: 'It was easy to predict adults’ reactions at home before I spoke.' } },
+      { id: 'EC-2', subscaleId: 'EC', weight: 1.0, text: { ar: 'عندما يحدث خطأ في المنزل، كنت أعرف غالباً ما سيترتب عليه من عواقب.', en: 'When a mistake happened at home, I usually knew what consequences would follow.' } },
+      { id: 'EC-3', subscaleId: 'EC', weight: 1.2, text: { ar: 'كنت أشعر بأن عليّ «قراءة الجو» قبل طلب أي شيء من البالغين.', en: 'I felt I had to “read the room” before asking adults for anything.' } },
+      { id: 'EC-4', subscaleId: 'EC', weight: 1.1, text: { ar: 'كانت الخلافات بين الكبار تترك أثراً ثقيلاً في البيت بدلاً من حلّها بوضوح.', en: 'Disagreements among adults left a heavy atmosphere at home instead of being resolved clearly.' } },
+      { id: 'EC-5', subscaleId: 'EC', weight: 1.0, reverse: true, text: { ar: 'كان بإمكاني جعل المنزل مساحة آمنة للحديث دون سخرية أو توبيخ.', en: 'Home felt like a safe space to speak without mockery or harsh scolding.' } },
+      { id: 'EC-6', subscaleId: 'EC', weight: 1.1, reverse: true, text: { ar: 'كانت القواعد الأسرية واضحة وثابتة ولا تتغير فجأة بلا سبب.', en: 'Family rules were clear and steady rather than shifting suddenly without reason.' } },
+      { id: 'EC-7', subscaleId: 'EC', weight: 1.0, reverse: true, text: { ar: 'كنت أعتبر المنزل مكاناً للتعافي والراحة أكثر من كونه مكاناً للاستنفار.', en: 'I viewed home more as a place for recovery and rest than constant alertness.' } },
+      { id: 'EC-8', subscaleId: 'EC', weight: 1.0, text: { ar: 'كنت أراقب خطوات الداخلين إلى البيت لأعرف هل اليوم هادئ أم متوتر.', en: 'I listened for footsteps entering the house to tell whether the day was calm or tense.' } },
+      { id: 'EC-9', subscaleId: 'EC', weight: 1.1, reverse: true, text: { ar: 'كان يُسمح بالتعبير عن الاختلاف في الرأي داخل الأسرة دون خوف من القطيعة.', en: 'Expressing differing opinions inside the family was allowed without fear of estrangement.' } },
+      { id: 'EC-10', subscaleId: 'EC', weight: 1.0, text: { ar: 'ما زلت أتحسس سريعاً من ارتفاع الأصوات في الأماكن المغلقة.', en: 'I still react quickly to raised voices in enclosed spaces.' } },
     ],
     exercises: [
       {
@@ -517,61 +461,16 @@ export const EXTENDED_BATTERY_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      {
-        id: 'EM-1',
-        subscaleId: 'EM',
-        weight: 1.0,
-        reverse: true,
-        text: {
-          ar: 'عندما كنت حزيناً، كان يُسأل: "ما الذي يؤلمك؟" أكثر من "توقف عن البكاء".',
-          en: 'When I was sad, I heard “What hurts?” more often than “Stop crying.”',
-        },
-      },
-      {
-        id: 'EM-2',
-        subscaleId: 'EM',
-        weight: 1.3,
-        text: {
-          ar: 'تعلمتُ مبكراً أن أُخفي حاجتي للاهتمام حتى لا أُثقل على أحد.',
-          en: 'I learned early to hide my need for care so I would not burden anyone.',
-        },
-      },
-      {
-        id: 'EM-3',
-        subscaleId: 'EM',
-        weight: 1.2,
-        text: {
-          ar: 'لم أكن أجد من يترجم مشاعري المعقدة في سنواتي الأولى.',
-          en: 'I rarely had someone help put my complex feelings into words growing up.',
-        },
-      },
-      {
-        id: 'EM-4',
-        subscaleId: 'EM',
-        weight: 1.0,
-        text: {
-          ar: 'كنت أُقارن غالباً بأطفال آخرين في الأداء أو الهدوء أو الطاعة.',
-          en: 'I was frequently compared to other children in performance, calmness, or obedience.',
-        },
-      },
-      {
-        id: 'EM-5',
-        subscaleId: 'EM',
-        weight: 1.1,
-        text: {
-          ar: 'في لحظات الخوف، كنت أعتمد على نفسي أكثر من لجوئي لراشد.',
-          en: 'In moments of fear, I relied on myself rather than turning to an adult.',
-        },
-      },
-      {
-        id: 'EM-6',
-        subscaleId: 'EM',
-        weight: 1.2,
-        text: {
-          ar: 'أجد صعوبة اليوم في تسمية شعوري بدقة (غضب أم خيبة أم خوف).',
-          en: 'I still find it hard to tell my exact feeling apart (anger, disappointment, or fear).',
-        },
-      },
+      { id: 'EM-1', subscaleId: 'EM', weight: 1.0, reverse: true, text: { ar: 'عندما كنت حزيناً، كان يُسأل: «ما الذي يؤلمك؟» أكثر من «توقف عن البكاء».', en: 'When I was sad, I heard “What hurts?” more often than “Stop crying.”' } },
+      { id: 'EM-2', subscaleId: 'EM', weight: 1.3, text: { ar: 'تعلّمت مبكراً أن أُخفي حاجتي العاطفية حتى لا أُثقل على أحد.', en: 'I learned early to hide my emotional needs so I would not burden anyone.' } },
+      { id: 'EM-3', subscaleId: 'EM', weight: 1.2, text: { ar: 'لم أجد من يساعدني على تسمية مشاعري المعقدة وفهمها في سنواتي الأولى.', en: 'I rarely had someone help me name and understand complex feelings in my early years.' } },
+      { id: 'EM-4', subscaleId: 'EM', weight: 1.0, text: { ar: 'كنت أُقاس في البيت بالأداء أو الطاعة أكثر من شعوري الداخلي.', en: 'At home, I was measured by performance or obedience more than how I felt inside.' } },
+      { id: 'EM-5', subscaleId: 'EM', weight: 1.1, text: { ar: 'في لحظات الخوف، كنت أعتمد على نفسي أكثر من لجوئي لراشد.', en: 'In moments of fear, I relied on myself rather than turning to an adult.' } },
+      { id: 'EM-6', subscaleId: 'EM', weight: 1.2, text: { ar: 'أشعر بإرهاق ملحوظ اليوم عند مواجهة انفعالات الآخرين (غضب أو خيبة أو عتاب).', en: 'I feel noticeably drained today when facing others’ strong emotions (anger, disappointment, or reproach).' } },
+      { id: 'EM-7', subscaleId: 'EM', weight: 1.0, text: { ar: 'أجد صعوبة في معرفة «ماذا أريد فعلاً» عندما يُسألني أحد عن رغبتي.', en: 'I find it hard to know “what I truly want” when someone asks about my preference.' } },
+      { id: 'EM-8', subscaleId: 'EM', weight: 1.1, reverse: true, text: { ar: 'أستطيع الاعتراف بحاجتي إلى الطمأنينة دون أن أشعر بأنها ضعف.', en: 'I can acknowledge my need for reassurance without feeling it is weakness.' } },
+      { id: 'EM-9', subscaleId: 'EM', weight: 1.0, text: { ar: 'أميل إلى التقليل من حجم ألمي حتى لا أبدو مبالغاً.', en: 'I tend to minimize the size of my hurt so I do not seem to exaggerate.' } },
+      { id: 'EM-10', subscaleId: 'EM', weight: 1.0, reverse: true, text: { ar: 'أجد في محيطي الحالي من يصغي لمشاعري بجدية واحترام.', en: 'In my current circle, I have people who listen to my feelings seriously and respectfully.' } },
     ],
     exercises: [
       {
@@ -637,60 +536,16 @@ export const EXTENDED_BATTERY_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      {
-        id: 'PR-1',
-        subscaleId: 'PR',
-        weight: 1.2,
-        text: {
-          ar: 'شعرتُ أنني "الراشد" في مواقف كان يفترض أن يتولاها الكبار.',
-          en: 'I felt like the “adult” in situations that adults should have handled.',
-        },
-      },
-      {
-        id: 'PR-2',
-        subscaleId: 'PR',
-        weight: 1.2,
-        text: {
-          ar: 'كنت أُهدّئ توتر أحد الوالدين أو أعمل كوسيط بين أفراد الأسرة.',
-          en: 'I calmed a parent’s tension or acted as a mediator between family members.',
-        },
-      },
-      {
-        id: 'PR-3',
-        subscaleId: 'PR',
-        weight: 1.1,
-        text: {
-          ar: 'ارتبطتُ بقيمتي الشخصية بمدى نفعي وخدمتي للآخرين.',
-          en: 'My sense of worth became tied to how useful or helpful I was to others.',
-        },
-      },
-      {
-        id: 'PR-4',
-        subscaleId: 'PR',
-        weight: 1.1,
-        text: {
-          ar: 'أشعر بالذنب عندما أضع راحتي أو أولوياتي أولاً.',
-          en: 'I feel guilty when I put my own rest or priorities first.',
-        },
-      },
-      {
-        id: 'PR-5',
-        subscaleId: 'PR',
-        weight: 1.2,
-        text: {
-          ar: 'أتقن إدارة أزمات غيري بينما أُهمل حاجاتي الأساسية.',
-          en: 'I handle others’ crises well while neglecting my own basic needs.',
-        },
-      },
-      {
-        id: 'PR-6',
-        subscaleId: 'PR',
-        weight: 1.0,
-        text: {
-          ar: 'أجد صعوبة في تفويض المهام أو طلب مساعدة حقيقية.',
-          en: 'I find it difficult to delegate tasks or ask for genuine help.',
-        },
-      },
+      { id: 'PR-1', subscaleId: 'PR', weight: 1.2, text: { ar: 'كنت أتقمّص دور «الراشد» في مواقف كان يفترض أن يتولاها الكبار.', en: 'I took on the “adult” role in situations that adults should have handled.' } },
+      { id: 'PR-2', subscaleId: 'PR', weight: 1.2, text: { ar: 'كنت أُهدّئ توتر أحد الوالدين أو أتوسط كحلقة وصل بين أفراد الأسرة.', en: 'I calmed a parent’s tension or mediated as a bridge between family members.' } },
+      { id: 'PR-3', subscaleId: 'PR', weight: 1.1, text: { ar: 'ربطتُ قيمتي الشخصية بمدى نفعي وخدمتي للآخرين.', en: 'I tied my personal worth to how useful and helpful I was to others.' } },
+      { id: 'PR-4', subscaleId: 'PR', weight: 1.1, text: { ar: 'أشعر بالذنب عندما أقدّم راحتي أو أولوياتي الشخصية.', en: 'I feel guilty when I put my own rest or personal priorities first.' } },
+      { id: 'PR-5', subscaleId: 'PR', weight: 1.2, text: { ar: 'أُتقن إدارة أزمات غيري بينما أُهمل احتياجاتي الأساسية.', en: 'I manage others’ crises well while neglecting my own basic needs.' } },
+      { id: 'PR-6', subscaleId: 'PR', weight: 1.0, text: { ar: 'أجد صعوبة في طرح طلب واضح أو طلب مساعدة حقيقية لنفسي.', en: 'I find it hard to make a clear request or ask for genuine help for myself.' } },
+      { id: 'PR-7', subscaleId: 'PR', weight: 1.0, text: { ar: 'أشعر بمسؤولية زائدة عن مزاج المجموعة أو الفريق الذي أعمل معه.', en: 'I feel overly responsible for the mood of a group or team I am part of.' } },
+      { id: 'PR-8', subscaleId: 'PR', weight: 1.0, reverse: true, text: { ar: 'أستطيع ترك مهمة لغيري دون متابعة قلقة أو شعور بالتقصير.', en: 'I can leave a task to someone else without anxious hovering or feeling I fell short.' } },
+      { id: 'PR-9', subscaleId: 'PR', weight: 1.0, text: { ar: 'أُفضّل إرضاء الآخرين وتفادي إزعاجهم حتى لو استُنزفت طاقتي.', en: 'I prefer pleasing others and avoiding upsetting them even when my energy is drained.' } },
+      { id: 'PR-10', subscaleId: 'PR', weight: 1.0, reverse: true, text: { ar: 'أتعامل مع رعاية نفسي كحق تربوي وإنساني لا كرفاهية.', en: 'I treat self-care as a basic human and developmental right, not a luxury.' } },
     ],
     exercises: [
       {
@@ -760,66 +615,16 @@ export const EXTENDED_BATTERY_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      {
-        id: 'TS-1',
-        subscaleId: 'TS',
-        weight: 1.3,
-        sensitive: true,
-        text: {
-          ar: 'مررتُ في طفولتي بمواقف شعرتُ فيها بالعجز التام أو انعدام الحيلة.',
-          en: 'In childhood, I experienced moments where I felt completely helpless.',
-        },
-      },
-      {
-        id: 'TS-2',
-        subscaleId: 'TS',
-        weight: 1.3,
-        sensitive: true,
-        text: {
-          ar: 'ما زالت بعض الذكريات القديمة تستدعي انقباضاً جسدياً مفاجئاً.',
-          en: 'Certain older memories still trigger a sudden physical tightness.',
-        },
-      },
-      {
-        id: 'TS-3',
-        subscaleId: 'TS',
-        weight: 1.2,
-        sensitive: true,
-        text: {
-          ar: 'أحياناً أستجيب لموقف عادي اليوم بحدّة لا تتناسب مع حجمه الحالي.',
-          en: 'I sometimes react to an ordinary situation today more intensely than it warrants.',
-        },
-      },
-      {
-        id: 'TS-4',
-        subscaleId: 'TS',
-        weight: 1.3,
-        sensitive: true,
-        text: {
-          ar: 'أميل إلى "فصل" نفسي ذهنياً (شرود/تخدّر) عندما يرتفع التوتر.',
-          en: 'I tend to mentally “detach” (space out or numb out) when tension rises.',
-        },
-      },
-      {
-        id: 'TS-5',
-        subscaleId: 'TS',
-        weight: 1.1,
-        sensitive: true,
-        text: {
-          ar: 'هناك فترات من طفولتي تبدو ضبابية أو غير مترابطة بشكل لافت.',
-          en: 'Certain periods of my childhood feel noticeably foggy or fragmented.',
-        },
-      },
-      {
-        id: 'TS-6',
-        subscaleId: 'TS',
-        weight: 1.1,
-        sensitive: true,
-        text: {
-          ar: 'أحتاج وقتاً طويلاً لاستعادة اتزاني بعد أي مواجهة أو صدام.',
-          en: 'I need a long time to regain balance after any confrontation or conflict.',
-        },
-      },
+      { id: 'TS-1', subscaleId: 'TS', weight: 1.3, sensitive: true, text: { ar: 'مررتُ في طفولتي أو حياتي بمواقف ضاغطة يصعب نسيان أثرها.', en: 'I have experienced stressful situations whose impact is hard to forget.' } },
+      { id: 'TS-2', subscaleId: 'TS', weight: 1.3, sensitive: true, text: { ar: 'ما زالت بعض الذكريات القديمة تستدعي انقباضاً جسدياً واضحاً.', en: 'Certain older memories still trigger a clear physical tightness.' } },
+      { id: 'TS-3', subscaleId: 'TS', weight: 1.2, sensitive: true, text: { ar: 'أستجيب أحياناً لموقف عابر برد فعل أقوى من حجمه الحالي.', en: 'I sometimes respond to a passing situation more strongly than its current size warrants.' } },
+      { id: 'TS-4', subscaleId: 'TS', weight: 1.3, sensitive: true, text: { ar: 'أميل إلى «فصل» نفسي ذهنياً (شرود أو خدر) عندما يشتد التوتر.', en: 'I tend to mentally “detach” (space out or go numb) when tension rises.' } },
+      { id: 'TS-5', subscaleId: 'TS', weight: 1.1, sensitive: true, text: { ar: 'تبدو بعض فترات طفولتي ضبابية أو غير مترابطة بشكل لافت.', en: 'Certain periods of my childhood feel noticeably foggy or fragmented.' } },
+      { id: 'TS-6', subscaleId: 'TS', weight: 1.1, sensitive: true, text: { ar: 'أحتاج إلى وقت طويل لاستعادة اتزاني بعد أي مواجهة أو صدام.', en: 'I need a long time to regain balance after any confrontation or clash.' } },
+      { id: 'TS-7', subscaleId: 'TS', weight: 1.0, sensitive: true, text: { ar: 'أبقى في حالة تأهب خفية حتى في الأوقات التي يفترض أن تكون آمنة.', en: 'I stay in a subtle state of alert even during times that should feel safe.' } },
+      { id: 'TS-8', subscaleId: 'TS', weight: 1.0, sensitive: true, text: { ar: 'يرهقني استحضار تفاصيل بعض التجارب السابقة حتى عند الكتابة عنها.', en: 'Recalling details of certain past experiences exhausts me even when writing about them.' } },
+      { id: 'TS-9', subscaleId: 'TS', weight: 1.1, reverse: true, sensitive: true, text: { ar: 'أستطيع تهدئة جهازي العصبي والعودة للحاضر خلال دقائق بعد التوتر.', en: 'I can calm my nervous system and return to the present within minutes after tension.' } },
+      { id: 'TS-10', subscaleId: 'TS', weight: 1.0, sensitive: true, text: { ar: 'أجد صعوبة في النوم أو الاسترخاء بعد يوم مليء بالاحتكاكات.', en: 'I find it hard to sleep or relax after a day full of friction.' } },
     ],
     exercises: [
       {
@@ -885,60 +690,16 @@ export const EXTENDED_BATTERY_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      {
-        id: 'AB-1',
-        subscaleId: 'AB',
-        weight: 1.2,
-        text: {
-          ar: 'أخشى في العلاقات القريبة أن أُترك أو أُستبدل إذا أظهرتُ ضعفي.',
-          en: 'In close relationships, I fear being left or replaced if I show vulnerability.',
-        },
-      },
-      {
-        id: 'AB-2',
-        subscaleId: 'AB',
-        weight: 1.2,
-        text: {
-          ar: 'عندما يقترب مني شخص جداً، يظهر لديّ ميل مفاجئ للانسحاب أو البرود.',
-          en: 'When someone gets very close, I feel a sudden urge to pull back or turn distant.',
-        },
-      },
-      {
-        id: 'AB-3',
-        subscaleId: 'AB',
-        weight: 1.1,
-        text: {
-          ar: 'أفسّر تأخر الرد أو فتور الآخرين غالباً كدليل على رفض أو خطأ ارتكبته.',
-          en: 'I often read delayed replies or coolness as proof of rejection or a mistake I made.',
-        },
-      },
-      {
-        id: 'AB-4',
-        subscaleId: 'AB',
-        weight: 1.1,
-        text: {
-          ar: 'أفضّل الاكتفاء الذاتي الكامل على المخاطرة بخيبة أمل.',
-          en: 'I prefer complete self-reliance over risking disappointment.',
-        },
-      },
-      {
-        id: 'AB-5',
-        subscaleId: 'AB',
-        weight: 1.1,
-        text: {
-          ar: 'أجد صعوبة في قول "لا" بوضوح دون تبرير طويل أو اعتذار زائد.',
-          en: 'I find it hard to say “no” clearly without long explanations or excessive apology.',
-        },
-      },
-      {
-        id: 'AB-6',
-        subscaleId: 'AB',
-        weight: 1.2,
-        text: {
-          ar: 'في الخلافات، أميل إما إلى التصعيد السريع أو الصمت المطبق.',
-          en: 'During conflict, I tend either to escalate quickly or shut down in silence.',
-        },
-      },
+      { id: 'AB-1', subscaleId: 'AB', weight: 1.2, text: { ar: 'أخشى في العلاقات القريبة أن أُترك أو أُستبدل إذا ظهر ضعفي.', en: 'In close relationships, I fear being left or replaced if my vulnerability shows.' } },
+      { id: 'AB-2', subscaleId: 'AB', weight: 1.2, text: { ar: 'عندما يقترب مني شخص عاطفياً بشدة، يظهر لدي ميل للانسحاب أو الفتور.', en: 'When someone gets emotionally very close, I feel a tendency to withdraw or cool off.' } },
+      { id: 'AB-3', subscaleId: 'AB', weight: 1.1, text: { ar: 'أفسّر تأخر الرد أو فتور الآخرين غالباً كدليل على الرفض أو خطأي.', en: 'I often interpret delayed replies or coolness as proof of rejection or my mistake.' } },
+      { id: 'AB-4', subscaleId: 'AB', weight: 1.1, text: { ar: 'أتمسّك بالاكتفاء الذاتي الكامل بعد أن فقدتُ توقعي من الآخرين.', en: 'I cling to total self-reliance after losing expectations of others.' } },
+      { id: 'AB-5', subscaleId: 'AB', weight: 1.1, text: { ar: 'يصعب عليّ قول «لا» بوضوح دون تبرير مطوّل أو اعتذار زائد.', en: 'I find it hard to say “no” clearly without lengthy excuses or extra apologies.' } },
+      { id: 'AB-6', subscaleId: 'AB', weight: 1.2, text: { ar: 'في الخلافات، أميل إما إلى التصعيد السريع أو إلى الصمت المطبق.', en: 'During conflicts, I tend either to escalate rapidly or fall into complete silence.' } },
+      { id: 'AB-7', subscaleId: 'AB', weight: 1.0, text: { ar: 'أُختبر أحياناً مدى اهتمام الآخرين بي عبر التباعد أو الصمت.', en: 'I sometimes test how much others care by distancing myself or going silent.' } },
+      { id: 'AB-8', subscaleId: 'AB', weight: 1.0, reverse: true, text: { ar: 'أستطيع مناقشة سوء الفهم مباشرة دون افتراض نية الإيذاء.', en: 'I can discuss misunderstandings directly without assuming harmful intent.' } },
+      { id: 'AB-9', subscaleId: 'AB', weight: 1.0, text: { ar: 'أجد صعوبة في الحفاظ على حدودي عند الضغط العاطفي من قريب.', en: 'I struggle to maintain my boundaries under emotional pressure from someone close.' } },
+      { id: 'AB-10', subscaleId: 'AB', weight: 1.0, reverse: true, text: { ar: 'أشعر بالأمان في العلاقة حتى لو اختلفنا في الرأي أو احتجنا مساحة.', en: 'I feel safe in a relationship even when we disagree or need space.' } },
     ],
     exercises: [
       {
@@ -1004,60 +765,16 @@ export const EXTENDED_BATTERY_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      {
-        id: 'DS-1',
-        subscaleId: 'DS',
-        weight: 1.1,
-        text: {
-          ar: 'الكمال أو الإنجاز العالي بالنسبة لي درع ضد النقد.',
-          en: 'Perfection or high achievement serves as my shield against criticism.',
-        },
-      },
-      {
-        id: 'DS-2',
-        subscaleId: 'DS',
-        weight: 1.2,
-        text: {
-          ar: 'أستخدم السخرية أو البرود العقلي لتجاوز مواقف تؤلمني فعلاً.',
-          en: 'I use sarcasm or intellectual detachment to get past things that genuinely hurt.',
-        },
-      },
-      {
-        id: 'DS-3',
-        subscaleId: 'DS',
-        weight: 1.1,
-        text: {
-          ar: 'أتحمّل مسؤولية أخطاء لا تخصني لتجنّب الفوضى.',
-          en: 'I take blame for mistakes that are not mine simply to avoid chaos.',
-        },
-      },
-      {
-        id: 'DS-4',
-        subscaleId: 'DS',
-        weight: 1.1,
-        text: {
-          ar: 'أشكّ في استمرار الأشياء الجيدة وأترقّب متى ستتعطل.',
-          en: 'I doubt good things will last and keep bracing for when they go wrong.',
-        },
-      },
-      {
-        id: 'DS-5',
-        subscaleId: 'DS',
-        weight: 1.2,
-        text: {
-          ar: 'أُفضّل إنهاء العلاقة أو المسافة مبكراً قبل أن أُخذل.',
-          en: 'I prefer pulling back or ending ties early before I can be let down.',
-        },
-      },
-      {
-        id: 'DS-6',
-        subscaleId: 'DS',
-        weight: 1.0,
-        text: {
-          ar: 'أجد صعوبة في تقبّل المديح المباشر دون تشكيك في دوافعه.',
-          en: 'I struggle to accept direct praise without questioning its motives.',
-        },
-      },
+      { id: 'DS-1', subscaleId: 'DS', weight: 1.1, text: { ar: 'أستخدم الكمالية أو الإنجاز المرتفع كدرع لحماية نفسي من النقد.', en: 'I use perfectionism or high achievement as a shield against criticism.' } },
+      { id: 'DS-2', subscaleId: 'DS', weight: 1.2, text: { ar: 'ألجأ إلى السخرية أو البرود الانفعالي لتجاوز مواقف تؤلمني.', en: 'I turn to sarcasm or emotional detachment to get past painful moments.' } },
+      { id: 'DS-3', subscaleId: 'DS', weight: 1.1, text: { ar: 'أميل إلى تحميل نفسي مسؤولية فوضى أو توتر لا أتحمله وحدي.', en: 'I tend to blame myself for chaos or tension that is not mine alone to carry.' } },
+      { id: 'DS-4', subscaleId: 'DS', weight: 1.1, text: { ar: 'أترقّب متى ستتعطل الأمور أو تتعثر حتى في اللحظات الجيدة.', en: 'I brace for things to go wrong even during good moments.' } },
+      { id: 'DS-5', subscaleId: 'DS', weight: 1.2, text: { ar: 'أُخفّف ارتباطي أو أضع مسافة مبكرة قبل أن أتعرّض لخذلان محتمل.', en: 'I loosen my attachment or create distance early before a potential letdown.' } },
+      { id: 'DS-6', subscaleId: 'DS', weight: 1.0, text: { ar: 'أجد صعوبة في تقبّل المديح المباشر دون تشكيك في دوافعه.', en: 'I struggle to accept direct praise without questioning its motives.' } },
+      { id: 'DS-7', subscaleId: 'DS', weight: 1.0, text: { ar: 'أبرّر أخطائي أو أخطاء غيري بالمنطق لتجنب الشعور بالانكسار.', en: 'I rationalize my mistakes or others’ mistakes to avoid feeling hurt.' } },
+      { id: 'DS-8', subscaleId: 'DS', weight: 1.0, text: { ar: 'أُشغل نفسي بالمهام المتواصلة حتى لا أواجه فراغاً أو حزناً داخلياً.', en: 'I keep myself busy with constant tasks so I do not face emptiness or inner sadness.' } },
+      { id: 'DS-9', subscaleId: 'DS', weight: 1.0, reverse: true, text: { ar: 'أستطيع الاعتراف بخطئي أو ضعفي ببساطة دون دفاع مبالغ فيه.', en: 'I can admit a mistake or weakness simply without over-defending myself.' } },
+      { id: 'DS-10', subscaleId: 'DS', weight: 1.0, text: { ar: 'ألاحظ متى يتحول حرصي على التنظيم إلى جمود أو قسوة على نفسي.', en: 'I notice when my drive for order turns into rigidity or harshness toward myself.' } },
     ],
     exercises: [
       {
@@ -1108,12 +825,12 @@ export const EXTENDED_BATTERY_CHAPTERS: ChapterDefinition[] = [
       en: 'Honesty asks not for perfection, only courage to acknowledge what quietly aches.',
     },
     frameworkName: {
-      ar: 'طبقة الضبط الذاتي ومؤشر المثالية الدفاعية (V-1 إلى V-4)',
-      en: 'Self-Regulation & Defensive Idealization Check (V-1 to V-4)',
+      ar: 'طبقة الضبط الذاتي ومؤشر المثالية الدفاعية (VL-1 إلى VL-4)',
+      en: 'Self-Regulation & Defensive Idealization Check (VL-1 to VL-4)',
     },
     frameworkExplanation: {
-      ar: 'بند V-3 هو تكرار معكوس للبند EM-2 لقياس الاتساق، بينما تقيس V-1 وV-2 وV-4 مؤشر المثالية الدفاعية.',
-      en: 'V-3 is a reverse check on EM-2 for consistency; V-1, V-2, and V-4 form the idealization index.',
+      ar: 'بند VL-3 هو تكرار معكوس للبند EM-2 لقياس الاتساق، بينما تقيس VL-1 وVL-2 وVL-4 مؤشر المثالية الدفاعية.',
+      en: 'VL-3 is a reverse check on EM-2 for consistency; VL-1, VL-2, and VL-4 form the idealization index.',
     },
     subscales: [
       {
@@ -1141,39 +858,10 @@ export const EXTENDED_BATTERY_CHAPTERS: ChapterDefinition[] = [
       },
     ],
     questions: [
-      {
-        id: 'V-1',
-        subscaleId: 'VAL',
-        text: {
-          ar: 'لم أشعر بأي توتر أو انزعاج أو غضب طوال سنوات طفولتي ومراهقتي.',
-          en: 'I never felt any tension, upset, or anger throughout childhood and adolescence.',
-        },
-      },
-      {
-        id: 'V-2',
-        subscaleId: 'VAL',
-        text: {
-          ar: 'أتعامل مع كل خذلان أو نقد بابتسامة وهدوء تام دون أي أثر داخلي.',
-          en: 'I handle every letdown or criticism with a calm smile and zero inner effect.',
-        },
-      },
-      {
-        id: 'V-3',
-        subscaleId: 'VAL',
-        reverse: true,
-        text: {
-          ar: 'لا أجد أي حرج في إظهار حاجتي للدعم أمام من يهمني.',
-          en: 'I feel no discomfort at all showing my need for support to people who matter to me.',
-        },
-      },
-      {
-        id: 'V-4',
-        subscaleId: 'VAL',
-        text: {
-          ar: 'لم أُبالغ يوماً في حكمي على شخص في لحظة غضب.',
-          en: 'I have never exaggerated my judgment of someone in a moment of anger.',
-        },
-      },
+      { id: 'VL-1', subscaleId: 'VAL', text: { ar: 'لم أشعر بأي توتر أو انزعاج أو غضب خلال سنوات طفولتي ومراهقتي.', en: 'I never felt any tension, upset, or anger during my childhood and adolescence.' } },
+      { id: 'VL-2', subscaleId: 'VAL', text: { ar: 'أتعامل مع كل نقد أو إساءة بابتسامة وهدوء تام دون أي أثر داخلي.', en: 'I handle every criticism or slight with a smile and total calm with zero inner effect.' } },
+      { id: 'VL-3', subscaleId: 'VAL', reverse: true, text: { ar: 'لا أجد أي حرج في إظهار حاجتي للدعم أمام من يهمني.', en: 'I feel no discomfort showing my need for support to those who matter to me.' } },
+      { id: 'VL-4', subscaleId: 'VAL', text: { ar: 'لم أُبالغ يوماً في حكمي على شخص في لحظة غضب.', en: 'I have never exaggerated my judgment of someone in a moment of anger.' } },
     ],
     exercises: [
       {
@@ -1195,8 +883,8 @@ export const EXTENDED_BATTERY_CHAPTERS: ChapterDefinition[] = [
     ],
     guidanceTips: [
       {
-        ar: 'ارتفاع V-1 / V-2 / V-4 لا يُعدّ كذباً متعمّداً، بل مؤشر مثالية دفاعية.',
-        en: 'High V-1/V-2/V-4 is read calmly as Defensive Idealization, never as lying.',
+        ar: 'ارتفاع VL-1 / VL-2 / VL-4 لا يُعدّ كذباً متعمّداً، بل مؤشر مثالية دفاعية.',
+        en: 'High VL-1/VL-2/VL-4 is read calmly as Defensive Idealization, never as lying.',
       },
     ],
     supportMessage: {

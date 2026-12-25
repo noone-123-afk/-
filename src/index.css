@@ -48,7 +48,10 @@
 
 html[lang="ar"] .font-editorial {
   font-family: var(--font-display-ar);
-  line-height: 1.45;
+  line-height: 1.55;
+  letter-spacing: 0 !important;
+  word-spacing: normal;
+  font-feature-settings: "liga" 1, "clig" 1;
 }
 
 html[lang="en"] .font-editorial {
@@ -64,18 +67,23 @@ html[lang="en"] .font-editorial {
   text-wrap: balance;
 }
 
-.book-dropcap::first-letter {
-  font-family: var(--font-display-ar);
+/* Keep Arabic opening paragraphs unbroken — CSS ::first-letter breaks Arabic cursive joining and causes overlapping glyphs in print/PDF. */
+html[lang="ar"] .book-dropcap {
+  border-inline-start: 3px solid var(--color-bronze);
+  padding-inline-start: 0.9rem;
+  font-weight: 500;
+  color: var(--color-ink);
+  letter-spacing: 0 !important;
+}
+
+html[lang="en"] .book-dropcap::first-letter {
+  font-family: var(--font-display-en);
   font-size: 2.75rem;
   line-height: 0.9;
   font-weight: 700;
   color: var(--color-lapis);
   padding-inline-end: 0.45rem;
   float: inline-start;
-}
-
-html[lang="en"] .book-dropcap::first-letter {
-  font-family: var(--font-display-en);
 }
 
 /* Soft subtle paper shadow for the book page preview */
@@ -184,6 +192,10 @@ html[lang="en"] .book-dropcap::first-letter {
   .print-page h3 {
     overflow-wrap: break-word;
     word-wrap: break-word;
+  }
+
+  html[lang="ar"] .print-page * {
+    letter-spacing: 0 !important;
   }
 
   .print-page svg,

@@ -1,10 +1,10 @@
-import { CORE_CHAPTERS } from './chaptersCore';
-import { DEVELOPMENT_CHAPTERS } from './chaptersDevelopment';
+import { CORE_CHAPTERS } from './chaptersCore.ts';
+import { DEVELOPMENT_CHAPTERS } from './chaptersDevelopment.ts';
 import {
   EXTENDED_BATTERY_CHAPTERS,
   EXTENDED_QUESTIONS_COUNT,
-} from './extendedBattery';
-import type { ChapterDefinition } from '../types/platform';
+} from './extendedBattery.ts';
+import type { ChapterDefinition } from '../types/platform.ts';
 
 export const ALL_CHAPTERS: ChapterDefinition[] = [
   ...CORE_CHAPTERS,

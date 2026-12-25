@@ -10,6 +10,9 @@ interface HeaderProps {
   onToggleLang: () => void;
 }
 
+const BRAND_LOGO_URL =
+  '/assets/aistudio/c2f72a4f-8d8a-4dc1-b065-694116b8c717_6a89e507.webp';
+
 export function Header({ lang, activeView, onNavigate, onToggleLang }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const s = t(lang);
@@ -29,13 +32,23 @@ export function Header({ lang, activeView, onNavigate, onToggleLang }: HeaderPro
   return (
     <header className="no-print sticky top-0 z-40 bg-paper/95 backdrop-blur-sm border-b border-rule">
       <div className="max-w-6xl mx-auto px-5 md:px-8 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Single text element wordmark */}
+        {/* Zone 1: Brand logo emblem + wordmark */}
         <button
           type="button"
           onClick={() => handleSelect('home')}
-          className="font-editorial text-2xl font-bold text-ink whitespace-nowrap shrink-0 cursor-pointer hover:text-lapis transition-colors"
+          className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group"
         >
-          {s.brand}
+          <span className="w-10 h-10 rounded-lg bg-[#122a31] border border-[#c9a35f]/35 p-1 flex items-center justify-center shrink-0 shadow-xs">
+            <img
+              src={BRAND_LOGO_URL}
+              alt={s.brand}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-contain"
+            />
+          </span>
+          <span className="font-editorial text-2xl font-bold text-ink group-hover:text-lapis transition-colors">
+            {s.brand}
+          </span>
         </button>
 
         {/* Zone 2: 4 concise single-line nav links + language switch */}

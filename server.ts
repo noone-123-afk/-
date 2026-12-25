@@ -10,11 +10,16 @@ import {
   verifyTurnstileToken,
 } from './src/server/services.ts';
 import {
+  buildOwnerOrderPackage,
+  sendBookToCustomerViaResend,
   sendCustomerOrderToOwnerViaResend,
   validateOrderSubmitPayload,
+  validateOwnerCustomerSendPayload,
 } from './src/server/orderSubmit.ts';
+import { OwnerOrderStore } from './src/server/orderStore.ts';
 import {
   ALLOWED_ORIGIN,
+  RECIPIENT_EMAIL,
   SERVICE_NAME,
   maxJsonBodyBytesForPdf,
   resolveMaxPdfBytes,
@@ -74,7 +79,12 @@ export function createApp(customConfig?: ServerConfig) {
     maxRequests: 5,
     windowMs: 15 * 60 * 1000, // Limit public order submissions per IP
   });
+  const ownerCustomerSendLimiter = new EphemeralRateLimiter({
+    maxRequests: 10,
+    windowMs: 15 * 60 * 1000, // Guard owner-triggered customer delivery emails
+  });
   const ownerAuth = new OwnerAuthService();
+  const orderStore = new OwnerOrderStore();
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -237,6 +247,107 @@ export function createApp(customConfig?: ServerConfig) {
   app.get('/api/owner/verify', ownerAuth.handleVerify);
   app.post('/api/owner/logout', ownerAuth.handleLogout);
 
+  // Authenticated owner inbox for orders submitted to this server instance.
+  app.get('/api/owner/orders', (req: Request, res: Response) => {
+    if (!ownerAuth.isAuthorized(req)) {
+      res.status(401).json({ ok: false, error: 'Unauthorized.' });
+      return;
+    }
+    const config = getConfig();
+    const configuredOwnerEmail = (process.env.OWNER_ALERT_EMAIL ?? '').trim();
+    const configuredFrom = (config.resendFromEmail ?? '').trim();
+    res.status(200).json({
+      ok: true,
+      orders: orderStore.list(),
+      mailConfig: {
+        emailConfigured: Boolean(config.resendApiKey),
+        fromConfigured: Boolean(configuredFrom),
+        ownerEmailConfigured: Boolean(configuredOwnerEmail),
+        recipientEmail: configuredOwnerEmail || RECIPIENT_EMAIL,
+      },
+    });
+  });
+
+  app.delete('/api/owner/orders/:orderRef', (req: Request, res: Response) => {
+    if (!ownerAuth.isAuthorized(req)) {
+      res.status(401).json({ ok: false, error: 'Unauthorized.' });
+      return;
+    }
+    const rawRef = typeof req.params.orderRef === 'string' ? req.params.orderRef.trim() : '';
+    if (!rawRef || rawRef.length > 64) {
+      res.status(400).json({ ok: false, error: 'Invalid order reference.' });
+      return;
+    }
+    const removed = orderStore.remove(rawRef);
+    res.status(200).json({ ok: true, removed });
+  });
+
+  // Authenticated owner-only endpoint to email the finished book directly to the
+  // paying customer once the owner confirms receipt of the $10 payment.
+  const parseCustomerSendJson = express.json({ limit: '128kb', strict: true });
+  app.post(
+    '/api/owner/send-to-customer',
+    enforceJsonContentType,
+    parseCustomerSendJson,
+    handleJsonParseError,
+    async (req: Request, res: Response) => {
+      if (!ownerAuth.isAuthorized(req)) {
+        res.status(401).json({ ok: false, error: 'Unauthorized.' });
+        return;
+      }
+
+      const decision = ownerCustomerSendLimiter.check('owner-customer-send');
+      if (!decision.allowed) {
+        if (decision.retryAfterSeconds) {
+          res.setHeader('Retry-After', String(decision.retryAfterSeconds));
+        }
+        res.status(429).json({
+          ok: false,
+          error: `Please wait ${decision.retryAfterSeconds ?? 60}s before sending more customer emails.`,
+        });
+        return;
+      }
+
+      const validation = validateOwnerCustomerSendPayload(req.body);
+      if (!validation.ok) {
+        res.status(validation.status).json({ ok: false, error: validation.error });
+        return;
+      }
+
+      const config = getConfig();
+      if (!config.resendApiKey) {
+        res.status(503).json({
+          ok: false,
+          code: 'EMAIL_NOT_CONFIGURED',
+          error: 'RESEND_API_KEY is not configured on the server.',
+        });
+        return;
+      }
+
+      const result = await sendBookToCustomerViaResend({
+        apiKey: config.resendApiKey,
+        fromEnv: config.resendFromEmail,
+        payload: validation.data,
+      });
+
+      if (!result.ok) {
+        res.status(502).json({
+          ok: false,
+          orderRef: result.orderRef,
+          error: result.error ?? 'Failed to email book to customer.',
+        });
+        return;
+      }
+
+      res.status(200).json({
+        ok: true,
+        orderRef: result.orderRef,
+        messageId: result.messageId,
+        recipientEmail: validation.data.recipientEmail,
+      });
+    },
+  );
+
   // Authenticated owner-only Resend PDF diagnostic probe (bypasses Turnstile ONLY for verified owner session).
   app.post('/api/diagnostics/resend-pdf', async (req: Request, res: Response) => {
     if (!ownerAuth.isAuthorized(req)) {
@@ -315,12 +426,40 @@ export function createApp(customConfig?: ServerConfig) {
         return;
       }
 
+      const pkg = buildOwnerOrderPackage(validation.data);
+      const savedAt = new Date().toISOString();
+      orderStore.save({
+        orderRef: pkg.orderRef,
+        submittedAt: savedAt,
+        language: validation.data.language,
+        fullName: validation.data.fullName,
+        customPhrase: validation.data.customPhrase,
+        deliveryMethod: validation.data.deliveryMethod,
+        contactInfo: validation.data.contactInfo,
+        bookStartDate: validation.data.bookStartDate,
+        answers: validation.data.answers,
+        notes: validation.data.notes,
+        answeredCount: pkg.answeredCount,
+        topAxesLabel: pkg.topAxesLabel,
+        safetyTriggered: pkg.safetyTriggered,
+        emailDelivered: false,
+      });
+
       const config = getConfig();
       if (!config.resendApiKey) {
-        res.status(503).json({
-          ok: false,
-          code: 'EMAIL_NOT_CONFIGURED',
-          error: 'Automatic owner email delivery is not configured yet (RESEND_API_KEY missing).',
+        orderStore.updateEmailStatus(
+          pkg.orderRef,
+          false,
+          'RESEND_API_KEY not configured on server',
+        );
+        res.status(200).json({
+          ok: true,
+          orderRef: pkg.orderRef,
+          inboxSaved: true,
+          emailDelivered: false,
+          deliveredToOwner: false,
+          emailCode: 'EMAIL_NOT_CONFIGURED',
+          emailError: 'RESEND_API_KEY is not configured on the server.',
         });
         return;
       }
@@ -333,17 +472,25 @@ export function createApp(customConfig?: ServerConfig) {
       });
 
       if (!result.ok) {
-        res.status(502).json({
-          ok: false,
+        orderStore.updateEmailStatus(pkg.orderRef, false, result.error);
+        res.status(200).json({
+          ok: true,
           orderRef: result.orderRef,
-          error: result.error ?? 'Failed to deliver order package to owner.',
+          inboxSaved: true,
+          emailDelivered: false,
+          deliveredToOwner: false,
+          emailCode: 'EMAIL_SEND_FAILED',
+          emailError: result.error ?? 'Failed to send email via Resend.',
         });
         return;
       }
 
+      orderStore.updateEmailStatus(pkg.orderRef, true, result.messageId);
       res.status(200).json({
         ok: true,
         orderRef: result.orderRef,
+        inboxSaved: true,
+        emailDelivered: true,
         deliveredToOwner: true,
       });
     },
@@ -363,7 +510,9 @@ export function createApp(customConfig?: ServerConfig) {
       rateLimiter.dispose();
       diagnosticLimiter.dispose();
       orderSubmitLimiter.dispose();
+      ownerCustomerSendLimiter.dispose();
       ownerAuth.dispose();
+      orderStore.clear();
     },
   };
 }

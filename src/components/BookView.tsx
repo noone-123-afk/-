@@ -12,13 +12,26 @@ import {
   MessageCircle,
   RefreshCw,
   Send,
+  Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
 import { BookPageRenderer } from './BookPageRenderer';
 import { ParadoxTeaserCard } from './ParadoxTeaserCard';
 import { t } from '../data/uiStrings';
+import {
+  BOOK_PHRASE_BANK,
+  detectBookTone,
+  getCoverDisplayName,
+  getPhrasesByTone,
+  getSuggestedPhraseBatch,
+  PHRASE_TONE_LABELS,
+  validateCoverName,
+  type PhraseTone,
+} from '../utils/coverPersonalization';
 import { computeExtendedScoring } from '../utils/extendedScoring';
 import { deriveBookOrderId } from '../utils/mergeEngine';
+import { buildOwnerOrderLink, encodeOrderLinkCode } from '../utils/orderLinkCodec';
 import type {
   BilingualText,
   BookPage,
@@ -97,12 +110,19 @@ export function BookView({
   const [confirmReset, setConfirmReset] = useState(false);
   const [orderConsent, setOrderConsent] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showPhrasePicker, setShowPhrasePicker] = useState(false);
+  const [phraseFilter, setPhraseFilter] = useState<'recommended' | PhraseTone | 'all'>('recommended');
+  const [phraseBatchIdx, setPhraseBatchIdx] = useState(0);
   const [orderSubmitting, setOrderSubmitting] = useState(false);
   const [orderSubmitResult, setOrderSubmitResult] = useState<{
     ok: boolean;
+    emailDelivered?: boolean;
     orderRef?: string;
     message: string;
   } | null>(null);
+
+  const coverNameValidation = useMemo(() => validateCoverName(fullName), [fullName]);
+  const safeCoverName = coverNameValidation.ok ? fullName.trim() : '';
 
   const effectivePhrase: BilingualText = customPhrase.trim()
     ? { ar: customPhrase.trim(), en: customPhrase.trim() }
@@ -137,9 +157,52 @@ export function BookView({
     [bookStartDate, answeredTotal],
   );
 
+  const detectedTone = useMemo(
+    () => detectBookTone(scores, extendedScoring),
+    [scores, extendedScoring],
+  );
+  const visiblePhrases = useMemo(() => {
+    if (phraseFilter === 'recommended') {
+      return getSuggestedPhraseBatch(detectedTone, 4, phraseBatchIdx);
+    }
+    return getPhrasesByTone(phraseFilter);
+  }, [detectedTone, phraseBatchIdx, phraseFilter]);
+
+  const ownerOrderLink = useMemo(() => {
+    if (!contactInfo.trim() || !coverNameValidation.ok) return '';
+    try {
+      const code = encodeOrderLinkCode({
+        language: lang,
+        fullName: safeCoverName,
+        customPhrase: customPhrase.trim() || undefined,
+        deliveryMethod,
+        contactInfo: contactInfo.trim(),
+        bookStartDate,
+        answers,
+      });
+      const origin =
+        typeof window !== 'undefined' ? window.location.origin : '';
+      return origin ? buildOwnerOrderLink(origin, code) : '';
+    } catch {
+      return '';
+    }
+  }, [
+    answers,
+    bookStartDate,
+    contactInfo,
+    coverNameValidation.ok,
+    customPhrase,
+    deliveryMethod,
+    lang,
+    safeCoverName,
+  ]);
+
   const orderSummaryText = useMemo(() => {
     const nameText =
-      fullName.trim() || (lang === 'ar' ? '(لم يُدخَل الاسم بعد)' : '(Name not entered)');
+      safeCoverName ||
+      (lang === 'ar'
+        ? 'بدون اسم (القارئ الكريم)'
+        : 'Anonymous (Honored Reader)');
     const contactText =
       contactInfo.trim() ||
       (lang === 'ar' ? '(لم تُدخَل وسيلة التواصل بعد)' : '(Contact not entered)');
@@ -157,6 +220,13 @@ export function BookView({
       .slice(0, 2);
     const topAxesLine = topAxesCodes.length > 0 ? topAxesCodes.join(' + ') : '—';
 
+    const emailNoteAr = orderSubmitResult?.emailDelivered
+      ? 'تم إرسال نسخة من الكتاب أيضاً إلى بريد المالك.'
+      : 'اضغط الرابط التالي داخل بوابة المالك لفتح الكتاب مباشرة وتصديره بصيغة PDF بعد الاتفاق على دفع ($10):';
+    const emailNoteEn = orderSubmitResult?.emailDelivered
+      ? 'A full copy was also emailed to the owner.'
+      : 'Open the owner link below to load the book directly and export the PDF after agreeing on the $10 payment:';
+
     if (lang === 'ar') {
       return [
         'طلب كتاب «اكتشف ذاتك» الشخصي — $10',
@@ -168,8 +238,13 @@ export function BookView({
         `أعلى محورين (معاينة): ${topAxesLine}`,
         `نسبة الفصول المبدوءة: ${completedCount} / ${chapters.length} (${answeredTotal} إجابة)`,
         '',
-        'تم إرسال بيانات الكتاب تلقائياً إلى المالك. أرغب في الاتفاق على دفع قيمة الكتاب ($10) حتى ترسل لي النسخة الكاملة.',
-      ].join('\n');
+        emailNoteAr,
+        ownerOrderLink || '',
+        '',
+        'أرغب في الاتفاق على دفع قيمة الكتاب ($10) حتى ترسل لي النسخة الكاملة.',
+      ]
+        .filter((line, idx, arr) => line !== '' || arr[idx - 1] !== '')
+        .join('\n');
     }
 
     return [
@@ -182,8 +257,13 @@ export function BookView({
       `Top 2 Axes (Preview): ${topAxesLine}`,
       `Chapters Started: ${completedCount} / ${chapters.length} (${answeredTotal} responses)`,
       '',
-      'My book package was sent automatically to the owner. I would like to agree on the $10 payment so you can send me my finished copy.',
-    ].join('\n');
+      emailNoteEn,
+      ownerOrderLink || '',
+      '',
+      'I would like to agree on the $10 payment so you can send me my finished copy.',
+    ]
+      .filter((line, idx, arr) => line !== '' || arr[idx - 1] !== '')
+      .join('\n');
   }, [
     answeredTotal,
     chapters.length,
@@ -192,9 +272,11 @@ export function BookView({
     deliveryMethod,
     extendedScoring.axes,
     extendedScoring.priority_ranking,
-    fullName,
     lang,
     orderRefCode,
+    orderSubmitResult?.emailDelivered,
+    ownerOrderLink,
+    safeCoverName,
   ]);
 
   const whatsAppHref = `https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encodeURIComponent(
@@ -202,7 +284,7 @@ export function BookView({
   )}`;
 
   const canSendOrder =
-    fullName.trim().length > 0 && contactInfo.trim().length > 0 && orderConsent;
+    coverNameValidation.ok && contactInfo.trim().length > 0 && orderConsent;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -252,7 +334,7 @@ export function BookView({
         body: JSON.stringify({
           consent: true,
           language: lang,
-          fullName: fullName.trim(),
+          fullName: safeCoverName,
           customPhrase: customPhrase.trim(),
           deliveryMethod,
           contactInfo: contactInfo.trim(),
@@ -264,40 +346,55 @@ export function BookView({
       const data = (await resp.json().catch(() => ({}))) as {
         ok?: boolean;
         orderRef?: string;
+        inboxSaved?: boolean;
+        emailDelivered?: boolean;
+        emailCode?: string;
+        emailError?: string;
         code?: string;
         error?: string;
       };
       if (!resp.ok || !data.ok) {
         setOrderSubmitResult({
           ok: false,
+          emailDelivered: false,
           orderRef: data.orderRef,
           message:
-            data.code === 'EMAIL_NOT_CONFIGURED'
-              ? lang === 'ar'
-                ? 'تعذّر الإرسال التلقائي بالبريد مؤقتاً لأن مفتاح البريد (RESEND_API_KEY) غير مفعّل على الخادم بعد. يمكنك الآن مراسلة المالك عبر واتساب مباشرة.'
-                : 'Automatic owner email delivery is temporarily unavailable because RESEND_API_KEY is not configured yet. You can still message the owner on WhatsApp below.'
-              : lang === 'ar'
-                ? `تعذّر إرسال الكتاب تلقائياً: ${data.error ?? resp.status}. يمكنك مراسلة المالك عبر واتساب.`
-                : `Could not auto-send order: ${data.error ?? resp.status}. You can still message the owner on WhatsApp.`,
+            lang === 'ar'
+              ? `تعذّر تسجيل الطلب على الخادم (${data.error ?? resp.status})، لكن رابط كتابك جاهز! اضغط الآن على زر واتساب لإرسال الرابط مباشرة إلى المالك.`
+              : `Could not record the order on the server (${data.error ?? resp.status}), but your direct owner link is ready. Open WhatsApp below to send it straight to the owner.`,
         });
         return;
       }
 
-      setOrderSubmitResult({
-        ok: true,
-        orderRef: data.orderRef ?? orderRefCode,
-        message:
-          lang === 'ar'
-            ? `تم إرسال نسختك المخصّصة ورقم تواصلك تلقائياً إلى المالك برقم الطلب (${data.orderRef ?? orderRefCode}). تواصل الآن عبر واتساب للاتفاق على دفع $10 واستلام الكتاب.`
-            : `Your personalized book and contact details were sent automatically to the owner (Ref: ${data.orderRef ?? orderRefCode}). Open WhatsApp now to agree on the $10 payment and receive your copy.`,
-      });
+      if (data.emailDelivered) {
+        setOrderSubmitResult({
+          ok: true,
+          emailDelivered: true,
+          orderRef: data.orderRef ?? orderRefCode,
+          message:
+            lang === 'ar'
+              ? `تم إرسال نسختك المخصّصة ورقم تواصلك تلقائياً إلى بريد المالك وحُفظت في صندوق الطلبات برقم (${data.orderRef ?? orderRefCode}). اضغط الآن على زر واتساب للاتفاق على دفع $10.`
+              : `Your personalized book and contact details were emailed to the owner and saved in the owner inbox (Ref: ${data.orderRef ?? orderRefCode}). Open WhatsApp now to agree on the $10 payment.`,
+        });
+      } else {
+        setOrderSubmitResult({
+          ok: true,
+          emailDelivered: false,
+          orderRef: data.orderRef ?? orderRefCode,
+          message:
+            lang === 'ar'
+              ? `تم حفظ طلبك برقم (${data.orderRef ?? orderRefCode}) في صندوق المالك وتضمين رابط الكتاب المباشر في رسالة واتساب (إشعار البريد غير متاح حالياً). اضغط الآن على زر «2. فتح واتساب» لإرسال الرابط للمالك والاتفاق على دفع $10.`
+              : `Your order (${data.orderRef ?? orderRefCode}) is saved in the owner inbox and your direct book link is embedded in the WhatsApp message (email alert unavailable right now). Click "2. Open WhatsApp" to send it to the owner and agree on the $10 payment.`,
+        });
+      }
     } catch {
       setOrderSubmitResult({
         ok: false,
+        emailDelivered: false,
         message:
           lang === 'ar'
-            ? 'تعذّر الاتصال بالخادم. تحقّق من الاتصال أو تواصل مع المالك عبر واتساب.'
-            : 'Network error contacting the server. Check your connection or message the owner on WhatsApp.',
+            ? 'تعذّر الاتصال بالخادم، لكن رابط كتابك جاهز داخل رسالة واتساب. اضغط على زر «2. فتح واتساب» لإرساله مباشرة للمالك.'
+            : 'Network error contacting the server, but your direct book link is already embedded in the WhatsApp message. Click "2. Open WhatsApp" to send it straight to the owner.',
       });
     } finally {
       setOrderSubmitting(false);
@@ -338,45 +435,218 @@ export function BookView({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-2 border-t border-rule-strong/60">
-          <div className="md:col-span-4 space-y-1.5">
-            <label htmlFor="book-name" className="block text-xs font-medium text-ink">
-              {s.bookNameLabel}
-            </label>
-            <input
-              id="book-name"
-              type="text"
-              maxLength={80}
-              value={fullName}
-              onChange={(e) => onUpdateName(e.target.value)}
-              placeholder={s.bookNamePlaceholder}
-              className="w-full rounded-md border border-rule bg-card px-3.5 py-2.5 text-sm text-ink focus:border-lapis focus:outline-none"
-            />
-          </div>
-          <div className="md:col-span-8 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="book-phrase" className="block text-xs font-medium text-ink">
-                {s.bookPhraseLabel}
-              </label>
-              <button
-                type="button"
-                onClick={() => onUpdatePhrase(suggestedPhrase[lang])}
-                className="inline-flex items-center gap-1 text-xs text-lapis hover:underline cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>{s.useSuggestedPhrase}</span>
-              </button>
+        <div className="space-y-5 pt-3 border-t border-rule-strong/60">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+            <div className="md:col-span-5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="book-name" className="block text-xs font-medium text-ink">
+                  {s.bookNameLabel}
+                </label>
+                {fullName && (
+                  <button
+                    type="button"
+                    onClick={() => onUpdateName('')}
+                    className="inline-flex items-center gap-1 text-[11px] text-ink-subtle hover:text-ink cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                    <span>{lang === 'ar' ? 'مسح' : 'Clear'}</span>
+                  </button>
+                )}
+              </div>
+              <input
+                id="book-name"
+                type="text"
+                maxLength={80}
+                value={fullName}
+                onChange={(e) => onUpdateName(e.target.value)}
+                placeholder={s.bookNamePlaceholder}
+                aria-invalid={!coverNameValidation.ok}
+                className={`w-full rounded-md border bg-card px-3.5 py-2.5 text-sm text-ink focus:outline-none ${
+                  coverNameValidation.ok
+                    ? 'border-rule focus:border-lapis'
+                    : 'border-rose-ink focus:border-rose-ink'
+                }`}
+              />
+              {!coverNameValidation.ok && coverNameValidation.message ? (
+                <p className="text-[11px] leading-relaxed text-rose-ink flex items-start gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>{coverNameValidation.message[lang]}</span>
+                </p>
+              ) : (
+                <p className="text-[11px] leading-relaxed text-ink-subtle">
+                  {lang === 'ar'
+                    ? `اختياري تماماً — يظهر كـ «${getCoverDisplayName(fullName, 'ar')}» إن تُرك فارغاً. تجنّب إدخال هاتف أو بريد أو رقم هوية على الغلاف.`
+                    : `Fully optional — appears as “${getCoverDisplayName(fullName, 'en')}” when blank. Avoid emails, phone numbers, or IDs.`}
+                </p>
+              )}
             </div>
-            <input
-              id="book-phrase"
-              type="text"
-              maxLength={220}
-              value={customPhrase}
-              onChange={(e) => onUpdatePhrase(e.target.value)}
-              placeholder={suggestedPhrase[lang]}
-              className="w-full rounded-md border border-rule bg-card px-3.5 py-2.5 text-sm text-ink focus:border-lapis focus:outline-none"
-            />
+
+            <div className="md:col-span-7 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="book-phrase" className="block text-xs font-medium text-ink">
+                  {s.bookPhraseLabel}
+                </label>
+                <div className="flex items-center gap-3">
+                  {customPhrase && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdatePhrase('')}
+                      className="inline-flex items-center gap-1 text-[11px] text-ink-subtle hover:text-ink cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                      <span>{lang === 'ar' ? 'مسح' : 'Clear'}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!showPhrasePicker) {
+                        setPhraseFilter('recommended');
+                        setShowPhrasePicker(true);
+                      } else if (phraseFilter === 'recommended') {
+                        setPhraseBatchIdx((i) => i + 1);
+                      } else {
+                        setPhraseFilter('recommended');
+                        setPhraseBatchIdx((i) => i + 1);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-lapis bg-lapis-soft hover:bg-lapis/15 border border-lapis/25 rounded-md px-2.5 py-1 transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>
+                      {showPhrasePicker && phraseFilter === 'recommended'
+                        ? lang === 'ar'
+                          ? 'اقترح عبارات أخرى'
+                          : 'More Suggestions'
+                        : s.useSuggestedPhrase}
+                    </span>
+                  </button>
+                </div>
+              </div>
+              <input
+                id="book-phrase"
+                type="text"
+                maxLength={220}
+                value={customPhrase}
+                onChange={(e) => onUpdatePhrase(e.target.value)}
+                placeholder={suggestedPhrase[lang]}
+                className="w-full rounded-md border border-rule bg-card px-3.5 py-2.5 text-sm text-ink focus:border-lapis focus:outline-none"
+              />
+              <p className="text-[11px] leading-relaxed text-ink-subtle">
+                {lang === 'ar'
+                  ? `النبرة المقترحة وفق نتائجك: ${PHRASE_TONE_LABELS[detectedTone].ar}. يمكنك ترك الحقل فارغاً لاستخدام العبارة التلقائية.`
+                  : `Matched tone from your results: ${PHRASE_TONE_LABELS[detectedTone].en}. Leave blank to use the automatic epigraph.`}
+              </p>
+            </div>
           </div>
+
+          {showPhrasePicker && (
+            <div className="bg-card border border-rule rounded-xl p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2.5">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  {(
+                    [
+                      {
+                        id: 'recommended',
+                        label:
+                          lang === 'ar'
+                            ? `الأنسب لنتائجك (4)`
+                            : 'Matched to You (4)',
+                      },
+                      {
+                        id: 'calm',
+                        label: PHRASE_TONE_LABELS.calm[lang],
+                      },
+                      {
+                        id: 'practical',
+                        label: PHRASE_TONE_LABELS.practical[lang],
+                      },
+                      {
+                        id: 'high_stress',
+                        label: PHRASE_TONE_LABELS.high_stress[lang],
+                      },
+                      {
+                        id: 'all',
+                        label:
+                          lang === 'ar'
+                            ? `الكل (${BOOK_PHRASE_BANK.length})`
+                            : `All (${BOOK_PHRASE_BANK.length})`,
+                      },
+                    ] as const
+                  ).map((tab) => {
+                    const active = phraseFilter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setPhraseFilter(tab.id)}
+                        className={`px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-lapis text-white border-lapis font-medium'
+                            : 'bg-paper text-ink-muted border-rule hover:border-lapis/50'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center gap-2">
+                  {phraseFilter === 'recommended' && (
+                    <button
+                      type="button"
+                      onClick={() => setPhraseBatchIdx((i) => i + 1)}
+                      className="inline-flex items-center gap-1 text-[11px] text-lapis hover:underline cursor-pointer"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>{lang === 'ar' ? 'تحديث المجموعة' : 'Refresh'}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowPhrasePicker(false)}
+                    aria-label={lang === 'ar' ? 'إغلاق الاقتراحات' : 'Close suggestions'}
+                    className="p-1 text-ink-subtle hover:text-ink cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {visiblePhrases.map((entry) => {
+                  const selected = customPhrase.trim() === entry.text[lang].trim();
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      onClick={() => onUpdatePhrase(entry.text[lang])}
+                      className={`text-start p-3 rounded-lg border transition-colors space-y-1.5 cursor-pointer ${
+                        selected
+                          ? 'bg-lapis-soft border-lapis text-ink'
+                          : 'bg-paper/60 border-rule hover:border-lapis/50 text-ink'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[10px]">
+                        <span className="font-medium text-bronze">
+                          {PHRASE_TONE_LABELS[entry.tone][lang]}
+                        </span>
+                        {selected && (
+                          <span className="inline-flex items-center gap-1 text-lapis font-semibold">
+                            <Check className="w-3 h-3" />
+                            {lang === 'ar' ? 'مختارة' : 'Selected'}
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-editorial text-sm leading-relaxed">
+                        «{entry.text[lang]}»
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -493,7 +763,7 @@ export function BookView({
               <BookPageRenderer
                 page={currentPage}
                 lang={lang}
-                fullName={fullName}
+                fullName={safeCoverName}
                 bookPhrase={effectivePhrase}
                 bookStartDate={bookStartDate}
                 chapters={chapters}
@@ -671,8 +941,15 @@ export function BookView({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-rule text-xs">
           {[
             {
-              ok: fullName.trim().length > 0,
-              label: lang === 'ar' ? 'الاسم على الغلاف' : 'Cover name entered',
+              ok: coverNameValidation.ok,
+              label:
+                lang === 'ar'
+                  ? coverNameValidation.ok
+                    ? 'اسم الغلاف (اختياري)'
+                    : 'أزل البيانات الحساسة من اسم الغلاف'
+                  : coverNameValidation.ok
+                    ? 'Cover name (optional)'
+                    : 'Remove sensitive data from cover name',
             },
             {
               ok: contactInfo.trim().length > 0,
@@ -724,7 +1001,7 @@ export function BookView({
           <span>{s.orderConsentLabel}</span>
         </label>
 
-        {/* Clear 2-Step Automatic Delivery to Owner + WhatsApp Agreement Flow */}
+        {/* Clear 2-Step Automatic Delivery to Owner + Payment Receipt Flow */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-surface border border-rule rounded-xl p-4 text-xs">
           {[
             {
@@ -733,23 +1010,23 @@ export function BookView({
               title:
                 lang === 'ar'
                   ? 'إرسال الكتاب تلقائياً إلى المالك'
-                  : 'Auto-Send Book to Owner',
+                  : 'Send Book to Owner',
               desc:
                 lang === 'ar'
-                  ? 'بضغطة واحدة يُرسل الموقع نسختك المخصّصة ورقم تواصلك مباشرة إلى المالك ليحتفظ بها جاهزة باسمك.'
-                  : 'One click automatically emails your personalized book and contact number directly to the owner.',
+                  ? 'بضغطة واحدة يصل طلبك ونسخة الكتاب المخصّصة مع رقم تواصلك أو بريدك إلى المالك لتبقى جاهزة باسمك.'
+                  : 'One click delivers your personalized book and chosen contact (WhatsApp or Email) to the owner.',
             },
             {
               step: '2',
               done: false,
               title:
                 lang === 'ar'
-                  ? 'الاتفاق عبر واتساب ($10) والاستلام'
-                  : 'Agree on WhatsApp ($10) & Receive',
+                  ? 'إرسال وصل الدفع ($10) والاستلام'
+                  : 'Send Payment Receipt ($10) & Receive',
               desc:
                 lang === 'ar'
-                  ? 'تتواصل مع المالك للاتفاق على الدفع ($10)، وبعد التأكيد يعيد إرسال الكتاب إليك مباشرة.'
-                  : 'Message the owner to agree on the $10 payment; once confirmed, they send the finished book straight to you.',
+                  ? 'تواصل عبر واتساب لإرسال وصل دفع الـ $10، وفور التأكيد يصلك كتابك بالطريقة التي اخترتها (واتساب أو بريد إلكتروني).'
+                  : 'Share your $10 payment receipt on WhatsApp; once confirmed, your book is sent via your chosen method (WhatsApp or Email).',
             },
           ].map((item) => (
             <div

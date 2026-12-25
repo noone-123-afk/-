@@ -1,14 +1,14 @@
-import { EXTENDED_AXES_META } from '../data/extendedBattery';
+import { EXTENDED_AXES_META } from '../data/extendedBattery.ts';
 import type {
   BilingualText,
   ExtendedAxisId,
   LikertValue,
-} from '../types/platform';
+} from '../types/platform.ts';
 import {
   computeExtendedScoring,
   type ScoringOutputJson,
-} from './extendedScoring';
-import type { CrossChapterLedger } from './mergeEngine';
+} from './extendedScoring.ts';
+import type { CrossChapterLedger } from './mergeEngine.ts';
 
 export type SixChapterNumber = 1 | 2 | 3 | 4 | 5 | 6;
 

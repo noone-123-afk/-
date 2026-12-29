@@ -1,5 +1,25 @@
 import { EXTENDED_BATTERY_CHAPTERS } from './extendedBattery.ts';
+import { COHORT_MATRIX_VERSION } from './cohortMatrix.ts';
 import type { BilingualText, ExtendedAxisId } from '../types/platform.ts';
+
+export {
+  AGE_COHORT_META,
+  AGE_COHORT_ORDER,
+  COHORT_MATRIX,
+  COHORT_MATRIX_VERSION,
+  COHORT_NORMS,
+  DEFAULT_DEMOGRAPHICS,
+  SEX_OPTION_META,
+  findIncompatibleAnswers,
+  formatDemographicsLabel,
+  getChapterMinRequiredItems,
+  getCohortChapterRule,
+  getCohortToneGuidance,
+  getNormativeCalibration,
+  sanitizeDemographics,
+  suggestCohortForAge,
+  validateAgeForCohort,
+} from './cohortMatrix.ts';
 
 export type BookSlotKind =
   | 'origin_bridge'
@@ -11,6 +31,7 @@ export type BookSlotKind =
 export interface AssessmentSchemaItem {
   id: string;
   axis: ExtendedAxisId | 'VL';
+  subscaleId?: string;
   reverse: boolean;
   weight: number;
   book_slot: BookSlotKind;
@@ -18,7 +39,16 @@ export interface AssessmentSchemaItem {
 
 export interface AssessmentSchemaJson {
   version: '1.0.0';
+  cohort_matrix_version: string;
   scale: { min: 1; max: 5 };
+  internal_scale_0_4?: { min: 0; max: 4 };
+  chapter_0?: {
+    id: 'chapter_0';
+    chapterId: 'ext-validity';
+    scale: { min: 0; max: 4 };
+    subscales: ['surface_honesty', 'internal_consistency', 'defensive_perfectionism'];
+    opposingPairs: Array<[string, string]>;
+  };
   merge_defaults: {
     legacy_weight: 0.6;
     overlay_weight: 0.4;
@@ -51,25 +81,51 @@ function defaultSlotForAxis(axis: ExtendedAxisId | 'VL'): BookSlotKind {
   }
 }
 
+const VALIDITY_SUBSCALE_IDS = new Set([
+  'VAL',
+  'surface_honesty',
+  'internal_consistency',
+  'defensive_perfectionism',
+]);
+
 /**
  * Programmatic structural schema derived directly from EXTENDED_BATTERY_CHAPTERS
  * so UI items, weights, reverse flags, and book injection slots never drift apart.
  */
 export const ASSESSMENT_SCHEMA: AssessmentSchemaJson = {
   version: '1.0.0',
+  cohort_matrix_version: COHORT_MATRIX_VERSION,
   scale: { min: 1, max: 5 },
+  internal_scale_0_4: { min: 0, max: 4 },
+  chapter_0: {
+    id: 'chapter_0',
+    chapterId: 'ext-validity',
+    scale: { min: 0, max: 4 },
+    subscales: ['surface_honesty', 'internal_consistency', 'defensive_perfectionism'],
+    opposingPairs: [
+      ['EM-2', 'VL-3'],
+      ['VL-5', 'VL-6'],
+      ['VL-7', 'VL-8'],
+      ['VL-1', 'TS-1'],
+    ],
+  },
   merge_defaults: {
     legacy_weight: 0.6,
     overlay_weight: 0.4,
   },
   items: EXTENDED_BATTERY_CHAPTERS.flatMap((ch) => {
+    const isValidityChapter = ch.id === 'ext-validity';
     const rawAxis = ch.subscales[0]?.id ?? 'EC';
-    const axis: ExtendedAxisId | 'VL' = rawAxis === 'VAL' ? 'VL' : (rawAxis as ExtendedAxisId);
+    const axis: ExtendedAxisId | 'VL' =
+      isValidityChapter || VALIDITY_SUBSCALE_IDS.has(rawAxis)
+        ? 'VL'
+        : (rawAxis as ExtendedAxisId);
     return ch.questions.map((q) => {
       const canonicalId = axis === 'VL' ? q.id.replace(/^V-/, 'VL-') : q.id;
       return {
         id: canonicalId,
         axis,
+        ...(isValidityChapter ? { subscaleId: q.subscaleId } : {}),
         reverse: Boolean(q.reverse),
         weight: typeof q.weight === 'number' && q.weight > 0 ? q.weight : 1.0,
         book_slot: defaultSlotForAxis(axis),

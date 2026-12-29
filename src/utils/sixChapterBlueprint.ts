@@ -1,6 +1,7 @@
 import { EXTENDED_AXES_META } from '../data/extendedBattery.ts';
 import type {
   BilingualText,
+  Chapter0ValiditySummary,
   ExtendedAxisId,
   LikertValue,
 } from '../types/platform.ts';
@@ -63,6 +64,7 @@ export interface SixChapterPack {
   top_two_axes: [ExtendedAxisId, ExtendedAxisId];
   chapters: Record<SixChapterNumber, SixChapterSlotOutput>;
   final_ledger: CrossChapterLedger;
+  chapter0_validity?: Chapter0ValiditySummary;
   qa: {
     no_duplicate_exercises: boolean;
     no_duplicate_evidence: boolean;
@@ -265,6 +267,8 @@ export function buildSixChapterPack(
     used_evidence_ids: [],
     covered_exercises: [],
     safety_gate_triggered: scoring.safety_gate.triggered,
+    reading_alert_triggered: scoring.readingAlert?.triggered ?? false,
+    chapter0_consistency_index: scoring.validitySummary?.consistencyIndex ?? null,
     completed_chapters: [],
   };
 
@@ -739,6 +743,7 @@ export function buildSixChapterPack(
     top_two_axes: [top1, top2],
     chapters,
     final_ledger: ledger,
+    ...(scoring.validitySummary ? { chapter0_validity: scoring.validitySummary } : {}),
     qa: {
       no_duplicate_exercises: noDuplicateExercises,
       no_duplicate_evidence: noDuplicateEvidence,

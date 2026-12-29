@@ -1,5 +1,14 @@
+import { COHORT_MATRIX_VERSION, getNormativeCalibration } from '../data/cohortMatrix.ts';
 import { EXTENDED_AXES_META, EXTENDED_BATTERY_CHAPTERS } from '../data/extendedBattery.ts';
-import type { ExtendedAxisId, Language, LikertValue } from '../types/platform.ts';
+import { computeChapter0Validity } from './scoring.ts';
+import type {
+  Chapter0ReadingAlert,
+  Chapter0ValiditySummary,
+  ExtendedAxisId,
+  Language,
+  LikertValue,
+  UserDemographics,
+} from '../types/platform.ts';
 
 export type AxisBand = 'low' | 'moderate' | 'high' | 'unanswered';
 export type ValidityStatus = 'incomplete' | 'valid' | 'valid_with_caveat' | 'high_idealization';
@@ -8,6 +17,10 @@ export interface AxisScoreResult {
   label: string;
   label_en: string;
   mean: number | null;
+  raw_score_0_100?: number | null;
+  norm_score_0_100?: number | null;
+  norm_adjustment?: number;
+  norm_reference_mean?: number;
   band: AxisBand;
   weight: number;
   answeredCount: number;
@@ -43,7 +56,11 @@ export interface SafetyGateResult {
 export interface ScoringOutputJson {
   meta: {
     assessment_version: '1.0.0';
+    cohort_matrix_version?: string;
+    normative_key?: string;
+    demographics?: UserDemographics;
     scale_range: [1, 5];
+    internal_scale_0_4?: [0, 4];
     disclaimer_required: true;
     original_non_proprietary_items: true;
   };
@@ -54,6 +71,8 @@ export interface ScoringOutputJson {
     inconsistency_count: number;
     status: ValidityStatus;
   };
+  validitySummary?: Chapter0ValiditySummary;
+  readingAlert?: Chapter0ReadingAlert;
   contradiction_flags: ContradictionFlag[];
   priority_ranking: ExtendedAxisId[];
   top_evidence_items: EvidenceItem[];
@@ -74,7 +93,7 @@ const REVERSE_ITEMS_LIST: string[] = [
   'TS-9',
   'AB-8', 'AB-10',
   'DS-9',
-  'VL-3', 'V-3',
+  'VL-3', 'V-3', 'VL-6', 'VL-8',
 ];
 const REVERSE_ITEMS = new Set<string>(REVERSE_ITEMS_LIST);
 const BATTERY_REVERSE_MAP = new Map<string, boolean>();
@@ -112,15 +131,29 @@ export function getAxisBandLabel(band: AxisBand, lang: Language): string {
   return labels[band][lang];
 }
 
-function getNumericScore(
+function clamp0to100(n: number): number {
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+function getNumeric0to4(
   id: string,
   answers: Record<string, LikertValue>,
   reverseOverride?: boolean,
 ): number | null {
   const val = answers[id];
   if (typeof val !== 'number' || val < 1 || val > 5) return null;
+  const raw0to4 = val - 1;
   const shouldReverse = isReverseItem(id, reverseOverride);
-  return shouldReverse ? 6 - val : val;
+  return shouldReverse ? 4 - raw0to4 : raw0to4;
+}
+
+function getNumericScore(
+  id: string,
+  answers: Record<string, LikertValue>,
+  reverseOverride?: boolean,
+): number | null {
+  const adj0to4 = getNumeric0to4(id, answers, reverseOverride);
+  return adj0to4 === null ? null : adj0to4 + 1;
 }
 
 /** Supports both canonical VL-1..VL-4 and legacy V-1..V-4 validity keys seamlessly. */
@@ -138,18 +171,22 @@ function getValidityNumeric(
   const raw = getValidityRaw(idx, answers);
   if (typeof raw !== 'number' || raw < 1 || raw > 5) return null;
   const key = `VL-${idx}`;
+  const raw0to4 = raw - 1;
   const shouldReverse = isReverseItem(key, BATTERY_REVERSE_MAP.get(key));
-  return shouldReverse ? 6 - raw : raw;
+  const adj0to4 = shouldReverse ? 4 - raw0to4 : raw0to4;
+  return adj0to4 + 1;
 }
 
 /**
  * Deterministic scoring engine executed before any narrative or book assembly.
- * Mirrors the exact scoring_output.json contract (1.00–5.00 means, reverse items,
- * validity/idealization index, contradiction flags, priority ranking, and Safety Gate).
+ * Uses explicit 0–4 Likert math (reverse = 4 - raw) internally while preserving
+ * the exact scoring_output.json contract (1.00–5.00 means, 0–100 raw & norm scores,
+ * cohort-aware weights, validity index, contradiction flags, and Safety Gate).
  */
 export function computeExtendedScoring(
   answers: Record<string, LikertValue>,
   notes?: Record<string, string>,
+  demographics?: UserDemographics,
 ): ScoringOutputJson {
   const axes = {} as Record<ExtendedAxisId, AxisScoreResult>;
   const evidenceCandidates: EvidenceItem[] = [];
@@ -160,9 +197,10 @@ export function computeExtendedScoring(
   for (const axisId of AXIS_ORDER) {
     const ch = EXTENDED_BATTERY_CHAPTERS.find((c) => c.id === `ext-${axisId.toLowerCase()}`);
     const qs = ch?.questions ?? [];
+    const norm = getNormativeCalibration(demographics, axisId);
     totalItems += qs.length;
 
-    let weightedSum = 0;
+    let weightedSum0to4 = 0;
     let weightTotal = 0;
     let count = 0;
 
@@ -172,63 +210,83 @@ export function computeExtendedScoring(
         totalSkipped += 1;
         continue;
       }
-      const adj = getNumericScore(q.id, answers, q.reverse);
-      if (adj !== null) {
+      const adj0to4 = getNumeric0to4(q.id, answers, q.reverse);
+      if (adj0to4 !== null) {
         const w = typeof q.weight === 'number' && q.weight > 0 ? q.weight : 1;
-        weightedSum += adj * w;
+        weightedSum0to4 += adj0to4 * w;
         weightTotal += w;
         count += 1;
         totalAnswered += 1;
-        evidenceCandidates.push({ id: q.id, axis: axisId, score: adj });
+        evidenceCandidates.push({ id: q.id, axis: axisId, score: adj0to4 + 1 });
       }
     }
 
-    const mean = weightTotal > 0 ? round2(weightedSum / weightTotal) : null;
+    const mean0to4 = weightTotal > 0 ? weightedSum0to4 / weightTotal : null;
+    const rawMean1to5 = mean0to4 !== null ? round2(mean0to4 + 1) : null;
+    const rawScore100 = mean0to4 !== null ? clamp0to100((mean0to4 / 4) * 100) : null;
+    const normScore100 =
+      rawScore100 !== null
+        ? demographics
+          ? clamp0to100(rawScore100 + norm.offset0to100)
+          : rawScore100
+        : null;
+    const effectiveWeight = round2(EXTENDED_AXES_META[axisId].weight * norm.weightMultiplier);
+    const calibratedMean1to5 =
+      normScore100 !== null && demographics
+        ? round2(1 + (normScore100 / 100) * 4)
+        : rawMean1to5;
+
     axes[axisId] = {
       label: EXTENDED_AXES_META[axisId].label.ar,
       label_en: EXTENDED_AXES_META[axisId].label.en,
-      mean,
-      band: getAxisBand(mean),
-      weight: EXTENDED_AXES_META[axisId].weight,
+      mean: calibratedMean1to5,
+      raw_score_0_100: rawScore100,
+      norm_score_0_100: normScore100,
+      norm_adjustment: norm.offset0to100,
+      norm_reference_mean: norm.referenceMean0to100,
+      band: getAxisBand(calibratedMean1to5),
+      weight: effectiveWeight,
       answeredCount: count,
       totalCount: qs.length,
     };
   }
 
-  // Validity Layer (4 items: supports both VL-1..VL-4 and legacy V-1..V-4)
-  totalItems += 4;
-  for (const idx of [1, 2, 3, 4] as const) {
-    const raw = getValidityRaw(idx, answers);
+  // Validity Layer — Chapter 0 (10 items: VL-1..VL-10; backward compatible with legacy V-1..V-4)
+  const validitySummary = computeChapter0Validity(answers);
+  const validityChapter = EXTENDED_BATTERY_CHAPTERS.find((c) => c.id === 'ext-validity');
+  const validityTotalCount = validityChapter?.questions.length ?? 10;
+  totalItems += validityTotalCount;
+  for (let i = 1; i <= validityTotalCount; i += 1) {
+    const qId = `VL-${i}`;
+    const raw =
+      i <= 4 ? getValidityRaw(i as 1 | 2 | 3 | 4, answers) : answers[qId];
     if (raw === 'skip') totalSkipped += 1;
     else if (typeof raw === 'number' && raw >= 1 && raw <= 5) totalAnswered += 1;
   }
 
-  const idealVals = ([1, 2, 4] as const)
-    .map((idx) => getValidityNumeric(idx, answers))
+  const idealVals = ([1, 2, 4, 10] as const)
+    .map((idx) => {
+      if (idx <= 4) return getValidityNumeric(idx as 1 | 2 | 3 | 4, answers);
+      return getNumericScore(`VL-${idx}`, answers, BATTERY_REVERSE_MAP.get(`VL-${idx}`));
+    })
     .filter((v): v is number => v !== null);
   const idealization_index =
     idealVals.length > 0
       ? round2(idealVals.reduce((a, b) => a + b, 0) / idealVals.length)
       : null;
 
-  let inconsistency_count = 0;
-  const em2 = getNumericScore('EM-2', answers, BATTERY_REVERSE_MAP.get('EM-2'));
-  const vl3Rev = getValidityNumeric(3, answers); // already 6 - raw
-  if (em2 !== null && vl3Rev !== null && Math.abs(em2 - vl3Rev) >= 2) {
-    inconsistency_count += 1;
-  }
-  const vl1 = getValidityNumeric(1, answers);
-  const tsMean = axes.TS.mean;
-  if (vl1 !== null && vl1 >= 4 && tsMean !== null && tsMean >= 3.6) {
-    inconsistency_count += 1;
-  }
+  const inconsistency_count = validitySummary.contradictionCount;
 
   let status: ValidityStatus = 'incomplete';
   if (totalAnswered >= 1) {
-    if (idealization_index !== null && idealization_index >= 3.75) {
+    if (
+      (idealization_index !== null && idealization_index >= 3.75) ||
+      validitySummary.status === 'high_idealization'
+    ) {
       status = 'high_idealization';
     } else if (
       inconsistency_count > 0 ||
+      validitySummary.readingAlert.triggered ||
       (idealization_index !== null && idealization_index >= 2.75)
     ) {
       status = 'valid_with_caveat';
@@ -249,6 +307,7 @@ export function computeExtendedScoring(
   const ecMean = axes.EC.mean;
   const emMean = axes.EM.mean;
   const prMean = axes.PR.mean;
+  const tsMean = axes.TS.mean;
   const abMean = axes.AB.mean;
 
   const contradiction_flags: ContradictionFlag[] = [
@@ -391,7 +450,15 @@ export function computeExtendedScoring(
   return {
     meta: {
       assessment_version: '1.0.0',
+      cohort_matrix_version: demographics?.cohortMatrixVersion ?? COHORT_MATRIX_VERSION,
+      ...(demographics
+        ? {
+            normative_key: `${demographics.ageCohort}:${demographics.sex}`,
+            demographics,
+          }
+        : {}),
       scale_range: [1, 5],
+      internal_scale_0_4: [0, 4],
       disclaimer_required: true,
       original_non_proprietary_items: true,
     },
@@ -402,6 +469,8 @@ export function computeExtendedScoring(
       inconsistency_count,
       status,
     },
+    validitySummary: { ...validitySummary, status },
+    readingAlert: validitySummary.readingAlert,
     contradiction_flags,
     priority_ranking,
     top_evidence_items,

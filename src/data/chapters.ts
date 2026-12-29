@@ -25,3 +25,9 @@ export const GRAND_TOTAL_QUESTIONS_COUNT =
   TOTAL_QUESTIONS_COUNT + EXTENDED_QUESTIONS_COUNT;
 
 export { EXTENDED_BATTERY_CHAPTERS, EXTENDED_QUESTIONS_COUNT };
+export {
+  STANDALONE_BULLYING_ID,
+  STANDALONE_BULLYING_PACKS,
+  isBullyingModuleEligible,
+  computeStandaloneBullyingScore,
+} from './standaloneBullying.ts';

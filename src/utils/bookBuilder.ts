@@ -1,18 +1,66 @@
-import type { BookPage, ChapterDefinition } from '../types/platform';
+import {
+  getChapterBranch,
+  getChapterSectionMeta,
+} from '../data/chapterBranches.ts';
+import {
+  COHORT_MATRIX_VERSION,
+  getCohortChapterRule,
+  getCohortToneGuidance,
+} from '../data/cohortMatrix.ts';
+import {
+  CHILD_GUARDIAN_NOTE,
+  getChildChapterPack,
+} from '../data/childEdition.ts';
+import {
+  getTeenChapterPack,
+  getTeenGuideOverview,
+} from '../data/teenEdition.ts';
+import type {
+  BookPage,
+  ChapterDefinition,
+  UserDemographics,
+} from '../types/platform.ts';
 
 /**
  * Generates an exact 200-page personalized monograph blueprint:
  * - Front Matter: 10 pages (pp. 1–10)
  * - 9 Chapters × 20 pages each = 180 pages (pp. 11–190)
+ *   Each chapter follows the approved 7-section order:
+ *     1. Opening (p. +1)
+ *     2. Personal Assessment Results (pp. +2–3)
+ *     3. Item-by-Item Review (pp. +4–6)
+ *     4. Final Evaluation (pp. +7–9)
+ *     5. Inner Accompaniment (pp. +10–12)
+ *     6. Practical Application (pp. +13–16)
+ *     7. Guidance Enrichment (pp. +17–20)
  * - Back Matter: 10 pages (pp. 191–200)
  * Total = 200 exact pages.
  */
-export function build200PageBook(chapters: ChapterDefinition[]): BookPage[] {
+export function build200PageBook(
+  chapters: ChapterDefinition[],
+  demographics?: UserDemographics,
+  options?: { readingAlertActive?: boolean },
+): BookPage[] {
   const pages: BookPage[] = [];
   let p = 1;
+  const matrixVersion = demographics?.cohortMatrixVersion ?? COHORT_MATRIX_VERSION;
+  const tone = getCohortToneGuidance(demographics);
+  const demographicsTag = demographics
+    ? `${demographics.ageCohort}:${demographics.sex}`
+    : undefined;
+  const readingAlertActive = Boolean(options?.readingAlertActive);
+  const isChild = demographics?.ageCohort === 'child';
+  const isAdolescent = demographics?.ageCohort === 'adolescent';
+  const teenGuideAr = isAdolescent ? getTeenGuideOverview('ar', demographics?.sex) : null;
+  const teenGuideEn = isAdolescent ? getTeenGuideOverview('en', demographics?.sex) : null;
 
   const push = (page: Omit<BookPage, 'pageNumber'>) => {
-    pages.push({ pageNumber: p, ...page });
+    pages.push({
+      pageNumber: p,
+      cohortMatrixVersion: matrixVersion,
+      ...(demographicsTag ? { demographicsTag } : {}),
+      ...page,
+    });
     p += 1;
   };
 
@@ -35,19 +83,46 @@ export function build200PageBook(chapters: ChapterDefinition[]): BookPage[] {
   });
   push({
     kind: 'guide',
+    ...(readingAlertActive ? { readingAlertActive: true } : {}),
     runningTitle: { ar: 'دليل القراءة', en: 'Reading Guide' },
-    title: { ar: 'دليل القراءة وهيكل الكتاب', en: 'Reading Guide & Book Structure' },
+    title: isChild
+      ? {
+          ar: 'دليل الرحلة الممتعة للأهل والطفل',
+          en: 'Friendly Reading Guide for Kids & Parents',
+        }
+      : isAdolescent && teenGuideAr && teenGuideEn
+        ? { ar: teenGuideAr.title, en: teenGuideEn.title }
+        : { ar: 'دليل القراءة وهيكل الكتاب', en: 'Reading Guide & Book Structure' },
+    subtitle: isChild
+      ? CHILD_GUARDIAN_NOTE.reassurance
+      : isAdolescent && teenGuideAr && teenGuideEn
+        ? { ar: teenGuideAr.intro, en: teenGuideEn.intro }
+        : demographics
+          ? {
+              ar: `الأبواب الأربعة، الأقسام السبعة، ومعايرة فئة ${tone.label.ar} (${matrixVersion})`,
+              en: `Four branches, seven sections, calibrated for ${tone.label.en} (${matrixVersion})`,
+            }
+          : {
+              ar: 'الأبواب الأربعة، نظام الاختبار لكل فصل، وبنية الأقسام السبعة الداخلية',
+              en: 'The four branches, per-chapter test system, and 7-section chapter architecture',
+            },
   });
   push({
     kind: 'toc',
     runningTitle: { ar: 'فهرس الكتاب', en: 'Table of Contents' },
-    title: { ar: 'فهرس المحتويات — الجزء الأول (الفصول 1–5)', en: 'Table of Contents — Part I (Chapters 1–5)' },
+    title: {
+      ar: 'فهرس المحتويات — الجزء الأول (التحقق والباب الأول والثاني)',
+      en: 'Table of Contents — Part I (Verification & Branches I–II)',
+    },
     sliceIndex: 0,
   });
   push({
     kind: 'toc',
     runningTitle: { ar: 'فهرس الكتاب', en: 'Table of Contents' },
-    title: { ar: 'فهرس المحتويات — الجزء الثاني (الفصول 6–9 والخاتمة)', en: 'Table of Contents — Part II (Chapters 6–9 & Closing)' },
+    title: {
+      ar: 'فهرس المحتويات — الجزء الثاني (الباب الثالث والرابع والخاتمة)',
+      en: 'Table of Contents — Part II (Branches III–IV & Closing)',
+    },
     sliceIndex: 1,
   });
   push({
@@ -77,141 +152,215 @@ export function build200PageBook(chapters: ChapterDefinition[]): BookPage[] {
 
   // --- 9 CHAPTERS × 20 PAGES EACH = 180 pages (pp. 11–190) ---
   for (const ch of chapters) {
-    const chLabel = {
-      ar: `الفصل ${ch.number}: ${ch.title.ar}`,
-      en: `Chapter ${ch.number}: ${ch.title.en}`,
-    };
+    const branch = getChapterBranch(ch.id);
+    const chLabel = branch
+      ? {
+          ar: `${branch.shortLabel.ar} · الفصل ${ch.number}: ${ch.title.ar}`,
+          en: `${branch.shortLabel.en} · Ch. ${ch.number}: ${ch.title.en}`,
+        }
+      : {
+          ar: `الفصل ${ch.number}: ${ch.title.ar}`,
+          en: `Chapter ${ch.number}: ${ch.title.en}`,
+        };
 
-    // +1: Chapter Divider
+    const sec1 = getChapterSectionMeta(1);
+    const sec2 = getChapterSectionMeta(2);
+    const sec3 = getChapterSectionMeta(3);
+    const sec4 = getChapterSectionMeta(4);
+    const sec5 = getChapterSectionMeta(5);
+    const sec6 = getChapterSectionMeta(6);
+    const sec7 = getChapterSectionMeta(7);
+
+    const cohortRule = getCohortChapterRule(demographics, ch.id, ch.questions.length);
+    const childPack = isChild ? getChildChapterPack(ch.id) : null;
+    const teenPack = isAdolescent ? getTeenChapterPack(ch.id, demographics?.sex) : null;
+    const effectiveTitle = childPack
+      ? childPack.friendlyTitle
+      : teenPack
+        ? teenPack.title
+        : cohortRule.altTitle ?? ch.title;
+
+    // 1. الافتتاحية (Opening): +1 (1 page)
     push({
       kind: 'chapter-divider',
       chapterId: ch.id,
       chapterNumber: ch.number,
-      runningTitle: chLabel,
-      title: ch.title,
-      subtitle: ch.subtitle,
+      sectionOrder: 1,
+      sectionLabel: sec1.title,
+      runningTitle: childPack
+        ? {
+            ar: `مغامرة ${ch.number}: ${childPack.badge.ar}`,
+            en: `Adventure ${ch.number}: ${childPack.badge.en}`,
+          }
+        : teenPack
+          ? teenPack.badge
+          : chLabel,
+      title: effectiveTitle,
+      subtitle: childPack
+        ? childPack.storyTitle
+        : teenPack
+          ? teenPack.subtitle
+          : cohortRule.altNote ?? ch.subtitle,
     });
-    // +2, +3: Framework & Research Basis (2 pages)
+
+    // 2. نتائج الاختبار الشخصي (Personal Assessment Results): +2, +3 (2 pages)
     for (let s = 0; s < 2; s += 1) {
       push({
         kind: 'chapter-framework',
         chapterId: ch.id,
         chapterNumber: ch.number,
+        sectionOrder: 2,
+        sectionLabel: sec2.title,
         runningTitle: chLabel,
         title: {
-          ar: s === 0 ? 'الإطار العلمي والمرجعي للفصل' : 'أبعاد القياس ودلالتها الإنسانية',
-          en: s === 0 ? 'Psychological Framework & Basis' : 'Measured Dimensions & Meaning',
+          ar:
+            s === 0
+              ? 'نتائج الاختبار الشخصي والإطار العلمي للفصل'
+              : 'درجات الأبعاد الفرعية ودلالتها الإنسانية',
+          en:
+            s === 0
+              ? 'Personal Assessment Results & Framework'
+              : 'Subscale Dimensions & Human Meaning',
         },
         sliceIndex: s,
       });
     }
-    // +4, +5, +6: Test Items & User's Recorded Responses (3 pages)
+
+    // 3. مراجعة كل إجابة (Item-by-Item Review): +4, +5, +6 (3 pages)
     for (let s = 0; s < 3; s += 1) {
       push({
         kind: 'chapter-questions',
         chapterId: ch.id,
         chapterNumber: ch.number,
+        sectionOrder: 3,
+        sectionLabel: sec3.title,
         runningTitle: chLabel,
         title: {
-          ar: `بنود الاختبار الاستكشافي وإجاباتك (${s + 1}/3)`,
-          en: `Exploratory Assessment & Your Responses (${s + 1}/3)`,
+          ar: `مراجعة كل إجابة والتعليق العلمي عليها (${s + 1}/3)`,
+          en: `Item-by-Item Review & Commentary (${s + 1}/3)`,
         },
         sliceIndex: s,
       });
     }
-    // +7, +8, +9: Personalized Score Breakdown & Interpretation (3 pages)
+
+    // 4. التقييم النهائي (Final Evaluation): +7, +8, +9 (3 pages)
     for (let s = 0; s < 3; s += 1) {
       push({
         kind: 'chapter-analysis',
         chapterId: ch.id,
         chapterNumber: ch.number,
+        sectionOrder: 4,
+        sectionLabel: sec4.title,
         runningTitle: chLabel,
         title: {
           ar:
             s === 0
-              ? 'ملخص النتائج والمخطط البياني'
+              ? 'التقييم النهائي وخلاصة المستوى العام'
               : s === 1
-                ? 'قراءة تفصيلية في أبعاد الفصل'
-                : 'التوازن الداخلي ومجالات الرعاية',
+                ? 'قراءة تفصيلية لمؤشرات الفصل الفرعية'
+                : 'التوازن الداخلي ومؤشرات الرعاية وسجل الأدلة',
           en:
             s === 0
-              ? 'Score Summary & Visual Profile'
+              ? 'Final Evaluation & Overall Level Summary'
               : s === 1
-                ? 'Detailed Subscale Interpretation'
-                : 'Balance, Strengths & Gentle Focus',
+                ? 'Detailed Subscale Evaluation'
+                : 'Key Indicators, Balance & Evidence Ledger',
         },
         sliceIndex: s,
       });
     }
-    // +10, +11, +12: Impact on Self, Family, and Social Life (3 pages)
+
+    // 5. المواكبة الداخلية (Inner Accompaniment): +10, +11, +12 (3 pages)
     for (let s = 0; s < 3; s += 1) {
       push({
         kind: 'chapter-impact',
         chapterId: ch.id,
         chapterNumber: ch.number,
+        sectionOrder: 5,
+        sectionLabel: sec5.title,
         runningTitle: chLabel,
         title: {
           ar:
             s === 0
-              ? 'الأثر العميق على الذات والحوار الداخلي'
+              ? 'المواكبة الداخلية: التوجيه والحوار النفسي مع الذات'
               : s === 1
-                ? 'الأثر في الأسرة والأدوار القريبة'
-                : 'الأثر في العلاقات والمجتمع',
+                ? 'المواكبة الداخلية: رسالة داعمة والأثر الأسري'
+                : 'المواكبة الداخلية: أدوات اليوم والأثر الاجتماعي',
           en:
             s === 0
-              ? 'Impact on Self & Inner Dialogue'
+              ? 'Inner Accompaniment: Guidance & Self-Dialogue'
               : s === 1
-                ? 'Impact in Family Dynamics'
-                : 'Impact in Social & Community Life',
+                ? 'Inner Accompaniment: Companion Letter & Family'
+                : 'Inner Accompaniment: Daily Tools & Social Life',
         },
         sliceIndex: s,
       });
     }
-    // +13, +14, +15, +16: Practical Exercises & Worksheets (4 pages)
+
+    // 6. التطبيق العملي (Practical Application): +13, +14, +15, +16 (4 pages)
     for (let s = 0; s < 4; s += 1) {
       const ex = ch.exercises[s % ch.exercises.length];
       push({
         kind: 'chapter-exercise',
         chapterId: ch.id,
         chapterNumber: ch.number,
+        sectionOrder: 6,
+        sectionLabel: sec6.title,
         runningTitle: chLabel,
         title:
           s < 3
-            ? { ar: `تمرين عملي ${s + 1}: ${ex.title.ar}`, en: `Exercise ${s + 1}: ${ex.title.en}` }
-            : { ar: 'ورقة تطبيق ومتابعة أسبوعية للفصل', en: 'Weekly Integration Practice Sheet' },
+            ? { ar: `تمرين عملي ${s + 1}: ${ex.title.ar}`, en: `Practical Exercise ${s + 1}: ${ex.title.en}` }
+            : { ar: 'ورقة التطبيق والمتابعة الأسبوعية للفصل', en: 'Weekly Integration Practice Sheet' },
         sliceIndex: s,
         noteKey: s < 3 ? ex.id : `${ch.id}_weekly`,
       });
     }
-    // +17, +18: Guidance, Tips & Support (2 pages)
+
+    // 7. الإثراء الإرشادي (Guidance Enrichment): +17, +18, +19, +20 (4 pages)
     for (let s = 0; s < 2; s += 1) {
       push({
         kind: 'chapter-guidance',
         chapterId: ch.id,
         chapterNumber: ch.number,
+        sectionOrder: 7,
+        sectionLabel: sec7.title,
         runningTitle: chLabel,
         title: {
-          ar: s === 0 ? 'إرشادات ونصائح تطبيقية' : 'رسالة دعم نفسي ومرجعيات الفصل',
-          en: s === 0 ? 'Practical Guidance & Wisdom' : 'Supportive Note & Citations',
+          ar:
+            s === 0
+              ? 'الإثراء الإرشادي: نصائح وبطاقات وحوارات'
+              : 'الإثراء الإرشادي: قصة وعبرة ورسالة تحفيز والمراجع',
+          en:
+            s === 0
+              ? 'Guidance Enrichment: Advice, Cards & Dialogues'
+              : 'Guidance Enrichment: Story, Encouragement & References',
         },
         sliceIndex: s,
       });
     }
-    // +19: Curated Quotes & Contemplations
     push({
       kind: 'chapter-quotes',
       chapterId: ch.id,
       chapterNumber: ch.number,
+      sectionOrder: 7,
+      sectionLabel: sec7.title,
       runningTitle: chLabel,
-      title: { ar: 'أقوال وخواطر مختارة للفصل', en: 'Curated Quotes & Contemplations' },
+      title: {
+        ar: 'الإثراء الإرشادي: أقوال وخواطر تثقيفية محفّزة',
+        en: 'Guidance Enrichment: Quotes & Motivational Reflections',
+      },
     });
-    // +20: Guided Journal Page
     push({
       kind: 'chapter-journal',
       chapterId: ch.id,
       chapterNumber: ch.number,
+      sectionOrder: 7,
+      sectionLabel: sec7.title,
       runningTitle: chLabel,
-      title: { ar: 'صفحة تأمل وكتابة حرة', en: 'Guided Reflection & Journal Page' },
+      title: {
+        ar: 'صفحة تأمل وكتابة حرة لختام الفصل',
+        en: 'Guided Reflection & Free Journal Page',
+      },
       noteKey: `${ch.id}_journal`,
     });
   }

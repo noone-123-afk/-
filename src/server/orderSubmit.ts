@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { ALL_CHAPTERS } from '../data/chapters.ts';
+import { formatDemographicsLabel } from '../data/cohortMatrix.ts';
 import { EXTENDED_AXES_META } from '../data/extendedBattery.ts';
-import type { Language, LikertValue } from '../types/platform.ts';
+import type { Language, LikertValue, UserDemographics } from '../types/platform.ts';
 import { buildCompactPrintHtml } from '../utils/exportCompactHtml.ts';
 import { computeExtendedScoring } from '../utils/extendedScoring.ts';
 import { deriveBookOrderId } from '../utils/mergeEngine.ts';
@@ -19,6 +20,9 @@ import {
   escapeHtml,
   resolveRecipientEmail,
   sanitizeHeaderText,
+  validateOptionalChapter0Validity,
+  validateOptionalDemographics,
+  type StoredChapter0Validity,
 } from './validation.ts';
 
 const RESEND_EMAILS_URL = 'https://api.resend.com/emails';
@@ -36,6 +40,9 @@ export interface ValidatedOrderSubmit {
   deliveryMethod: 'whatsapp' | 'email';
   contactInfo: string;
   bookStartDate: string;
+  demographics?: UserDemographics;
+  cohortMatrixVersion?: string;
+  chapter0Validity?: StoredChapter0Validity;
   answers: Record<string, LikertValue>;
   notes: Record<string, string>;
 }
@@ -179,6 +186,12 @@ export function validateOrderSubmitPayload(body: unknown): OrderSubmitValidation
     }
   }
 
+  const optionalMeta = validateOptionalDemographics(
+    body.demographics,
+    body.cohortMatrixVersion,
+  );
+  const chapter0Validity = validateOptionalChapter0Validity(body.chapter0Validity);
+
   return {
     ok: true,
     data: {
@@ -189,6 +202,8 @@ export function validateOrderSubmitPayload(body: unknown): OrderSubmitValidation
       deliveryMethod,
       contactInfo,
       bookStartDate,
+      ...optionalMeta,
+      ...(chapter0Validity ? { chapter0Validity } : {}),
       answers,
       notes,
     },
@@ -228,14 +243,18 @@ export function buildOwnerOrderPackage(payload: ValidatedOrderSubmit) {
 
   const chapterScores: Record<string, ReturnType<typeof scoreChapter>> = {};
   for (const ch of ALL_CHAPTERS) {
-    chapterScores[ch.id] = scoreChapter(ch, payload.answers);
+    chapterScores[ch.id] = scoreChapter(ch, payload.answers, payload.demographics);
   }
   const suggestedPhrase = suggestBookPhrase(ALL_CHAPTERS, chapterScores);
   const effectivePhrase = payload.customPhrase
     ? { ar: payload.customPhrase, en: payload.customPhrase }
     : suggestedPhrase;
 
-  const extendedScoring = computeExtendedScoring(payload.answers, payload.notes);
+  const extendedScoring = computeExtendedScoring(
+    payload.answers,
+    payload.notes,
+    payload.demographics,
+  );
   const sixChapterPack = buildSixChapterPack(payload.answers, payload.notes, orderRef);
 
   const bookHtml = buildCompactPrintHtml({
@@ -244,7 +263,28 @@ export function buildOwnerOrderPackage(payload: ValidatedOrderSubmit) {
     issueDate: payload.bookStartDate,
     chapters: ALL_CHAPTERS,
     pack: sixChapterPack,
+    lang: payload.language,
+    demographics: payload.demographics,
+    answers: payload.answers,
   });
+
+  const computedChapter0Validity: StoredChapter0Validity | undefined =
+    extendedScoring.validitySummary
+      ? {
+          schemaKey: 'chapter_0',
+          status: extendedScoring.validitySummary.status,
+          surfaceHonestyScore: extendedScoring.validitySummary.surfaceHonestyScore,
+          internalConsistencyScore: extendedScoring.validitySummary.internalConsistencyScore,
+          defensivePerfectionismScore:
+            extendedScoring.validitySummary.defensivePerfectionismScore,
+          consistencyIndex: extendedScoring.validitySummary.consistencyIndex,
+          contradictionCount: extendedScoring.validitySummary.contradictionCount,
+          pairsChecked: extendedScoring.validitySummary.pairsChecked,
+          readingAlertTriggered: extendedScoring.validitySummary.readingAlert.triggered,
+          readingAlertSeverity: extendedScoring.validitySummary.readingAlert.severity,
+          readingAlertReasons: extendedScoring.validitySummary.readingAlert.reasons,
+        }
+      : payload.chapter0Validity;
 
   const ownerImportJson = JSON.stringify(
     {
@@ -253,6 +293,11 @@ export function buildOwnerOrderPackage(payload: ValidatedOrderSubmit) {
       customPhrase: payload.customPhrase || effectivePhrase[payload.language],
       deliveryMethod: payload.deliveryMethod,
       contactInfo: payload.contactInfo,
+      ...(payload.demographics ? { demographics: payload.demographics } : {}),
+      ...(payload.cohortMatrixVersion
+        ? { cohortMatrixVersion: payload.cohortMatrixVersion }
+        : {}),
+      ...(computedChapter0Validity ? { chapter0Validity: computedChapter0Validity } : {}),
       answers: payload.answers,
       notes: payload.notes,
       completedChapters: ALL_CHAPTERS.filter(
@@ -279,6 +324,7 @@ export function buildOwnerOrderPackage(payload: ValidatedOrderSubmit) {
     topAxesLabel,
     answeredCount,
     validityStatus: extendedScoring.validity.status,
+    chapter0Validity: computedChapter0Validity,
     safetyTriggered: extendedScoring.safety_gate.triggered,
     effectivePhrase,
   };
@@ -300,6 +346,11 @@ export function toStoredOwnerOrder(
     deliveryMethod: payload.deliveryMethod,
     contactInfo: payload.contactInfo,
     bookStartDate: payload.bookStartDate,
+    ...(payload.demographics ? { demographics: payload.demographics } : {}),
+    ...(payload.cohortMatrixVersion
+      ? { cohortMatrixVersion: payload.cohortMatrixVersion }
+      : {}),
+    ...(pkg.chapter0Validity ? { chapter0Validity: pkg.chapter0Validity } : {}),
     answers: payload.answers,
     notes: payload.notes,
     answeredCount: pkg.answeredCount,
@@ -376,7 +427,15 @@ export async function sendCustomerOrderToOwnerViaResend(params: {
       <tr><td style="padding:6px 0;color:#5f6769;">طريقة الإرسال المفضلة:</td><td style="padding:6px 0;">${deliveryLabelAr}</td></tr>
       <tr><td style="padding:6px 0;color:#5f6769;">عدد الإجابات المسجّلة:</td><td style="padding:6px 0;">${pkg.answeredCount} إجابة</td></tr>
       <tr><td style="padding:6px 0;color:#5f6769;">أعلى محورين:</td><td style="padding:6px 0;">${safeAxes}</td></tr>
-      <tr><td style="padding:6px 0;color:#5f6769;">مؤشر الاتساق (VL):</td><td style="padding:6px 0;">${safeValidity}</td></tr>
+      <tr><td style="padding:6px 0;color:#5f6769;">مؤشر الاتساق (VL):</td><td style="padding:6px 0;">${safeValidity}</td></tr>${
+        pkg.chapter0Validity
+          ? `\n      <tr><td style="padding:6px 0;color:#5f6769;">تنبيه القراءة (الفصل 0):</td><td style="padding:6px 0;">${pkg.chapter0Validity.readingAlertTriggered ? 'مفعّل — يُنصح بمراجعة الفصول بأمثلة واقعية' : 'غير مفعّل'} (${pkg.chapter0Validity.internalConsistencyScore ?? '—'}/100)</td></tr>`
+          : ''
+      }${
+        payload.demographics
+          ? `\n      <tr><td style="padding:6px 0;color:#5f6769;">الفئة والمعيار:</td><td style="padding:6px 0;">${escapeHtml(formatDemographicsLabel(payload.demographics, 'ar'))}${payload.cohortMatrixVersion ? ` (${escapeHtml(payload.cohortMatrixVersion)})` : ''}</td></tr>`
+          : ''
+      }
     </table>
 
     ${safetyBannerHtml}
@@ -481,6 +540,9 @@ export interface ValidatedOwnerCustomerSend {
   fullName: string;
   customPhrase: string;
   bookStartDate: string;
+  demographics?: UserDemographics;
+  cohortMatrixVersion?: string;
+  chapter0Validity?: StoredChapter0Validity;
   answers: Record<string, LikertValue>;
   notes: Record<string, string>;
   slotOverrides: SixChapterOverrides;
@@ -583,6 +645,11 @@ export function validateOwnerCustomerSendPayload(
   }
 
   const slotOverrides = sanitizeSlotOverrides(body.slotOverrides);
+  const optionalMeta = validateOptionalDemographics(
+    body.demographics,
+    body.cohortMatrixVersion,
+  );
+  const chapter0Validity = validateOptionalChapter0Validity(body.chapter0Validity);
 
   return {
     ok: true,
@@ -592,6 +659,8 @@ export function validateOwnerCustomerSendPayload(
       fullName,
       customPhrase,
       bookStartDate,
+      ...optionalMeta,
+      ...(chapter0Validity ? { chapter0Validity } : {}),
       answers,
       notes,
       slotOverrides,
@@ -618,6 +687,9 @@ export async function sendBookToCustomerViaResend(params: {
     issueDate: payload.bookStartDate,
     chapters: ALL_CHAPTERS,
     pack: finalPack,
+    lang: payload.language,
+    demographics: payload.demographics,
+    answers: payload.answers,
   });
 
   const from = resolveFromAddress(params.fromEnv);

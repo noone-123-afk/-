@@ -15,6 +15,18 @@ import {
   type SixChapterNumber,
   type SixChapterPack,
 } from '../utils/sixChapterBlueprint';
+import {
+  BOOK_BRANCHES,
+  CHAPTER_SECTIONS_SCHEMA,
+  getBranchBookPageRange,
+  getChapterPageRange,
+  VERIFICATION_LAYER_META,
+} from '../data/chapterBranches';
+import {
+  COHORT_MATRIX_VERSION,
+  formatDemographicsLabel,
+  getCohortToneGuidance,
+} from '../data/cohortMatrix';
 import { buildQuestionInsight, getChapterDepth } from '../data/chapterDepth';
 import {
   ASSESSMENT_LINKING_MATRIX,
@@ -29,15 +41,56 @@ import {
   CHAPTER_COMPANION_BUNDLES,
   COMPARISON_LETTER,
   OPENING_LETTERS,
+  PILLAR_LETTERS,
   PILLAR_META,
   ROADMAP_COMPASS_LETTERS,
+  SHORT_ESSAYS,
+  SHORT_LETTERS,
 } from '../data/companionLetters';
 import {
   getPrioritizedDialogues,
   getSafeLiteraryReflections,
+  LITERARY_REFLECTIONS,
   MICRO_EXERCISES,
 } from '../data/selfDialoguesLibrary';
 import { getBandLabel } from '../utils/scoring';
+import { ChildIllustrationCard } from './ChildIllustrationCard';
+import { TeenIllustrationCard } from './TeenIllustrationCard';
+import {
+  CHILD_CHAPTER_MODULES,
+  getChildModuleByChapterId,
+  getChildQuestionLiveComment,
+  isBullyingModuleEligible,
+  STANDALONE_BULLYING_PACKS,
+} from '../data/childChapterRegistry';
+import {
+  CHILD_GUARDIAN_NOTE,
+  CHILD_LIKERT_LABELS,
+  getChildChapterPack,
+  getChildQuestionText,
+} from '../data/childEdition';
+import {
+  getTeenChapterPack,
+  getTeenGuideOverview,
+} from '../data/teenEdition';
+import {
+  getTeenModuleByChapterId,
+  localizeTeenModule,
+  TEEN_CHAPTER_MODULES,
+} from '../data/teenChapterRegistry';
+import {
+  getTeenBodyBookCopy,
+  TEEN_BODY_PRACTICAL_EXERCISES,
+} from '../data/teenBodyExercise';
+import {
+  isYouthOrAdultCohort,
+  YOUTH_ADULT_PILLAR_ORDER,
+  YOUTH_ADULT_PILLARS,
+} from '../data/youthAdultEdition';
+import {
+  isYouthCohort,
+  YOUTH_CHAPTER_MODULES,
+} from '../data/youthChapterRegistry';
 import type {
   BilingualText,
   BookPage,
@@ -45,6 +98,7 @@ import type {
   ChapterScore,
   Language,
   LikertValue,
+  UserDemographics,
 } from '../types/platform';
 
 const BOOK_COVER_IMG = '/src/assets/images/calm_modern_cover_1798159397337.jpg';
@@ -66,6 +120,8 @@ interface BookPageRendererProps {
   precomputedExtended?: ScoringOutputJson;
   precomputedMerged?: MergedProfileResult;
   precomputedSixPack?: SixChapterPack;
+  demographics?: UserDemographics;
+  cohortMatrixVersion?: string;
 }
 
 const SIX_CHAPTER_BY_LEGACY_ID: Record<string, SixChapterNumber> = {
@@ -91,17 +147,39 @@ export function BookPageRenderer({
   precomputedExtended,
   precomputedMerged,
   precomputedSixPack,
+  demographics,
+  cohortMatrixVersion,
 }: BookPageRendererProps) {
   const s = t(lang);
+  const activeMatrixVersion =
+    cohortMatrixVersion ??
+    demographics?.cohortMatrixVersion ??
+    page.cohortMatrixVersion ??
+    COHORT_MATRIX_VERSION;
+  const cohortTone = getCohortToneGuidance(demographics);
+  const isChild = demographics?.ageCohort === 'child';
+  const isAdolescent = demographics?.ageCohort === 'adolescent';
   const displayName =
     fullName.trim() || (lang === 'ar' ? 'القارئ الكريم' : 'Honored Reader');
   const chapter = page.chapterId
     ? chapters.find((c) => c.id === page.chapterId) ?? null
     : null;
+  const childPack = isChild && chapter ? getChildChapterPack(chapter.id) : null;
+  const childMod = isChild && chapter ? getChildModuleByChapterId(chapter.id) : null;
+  const childScore = childMod ? childMod.computeScore(answers) : null;
   const chapterScore = chapter ? scores[chapter.id] : null;
-  const extendedScoring = precomputedExtended ?? computeExtendedScoring(answers, notes);
+  const extendedScoring =
+    precomputedExtended ?? computeExtendedScoring(answers, notes, demographics);
   const mergedProfile =
-    precomputedMerged ?? computeMergedProfile(scores, answers, notes, 200);
+    precomputedMerged ??
+    computeMergedProfile(
+      scores,
+      answers,
+      notes,
+      200,
+      'bk_user_001',
+      demographics,
+    );
   const sixChapterPack =
     precomputedSixPack ??
     buildSixChapterPack(answers, notes, mergedProfile.final_ledger.book_id);
@@ -344,184 +422,447 @@ export function BookPageRenderer({
 
     case 'guide':
       body = (
-        <div className="space-y-5 text-sm leading-8 text-ink-muted">
-          <p className="book-dropcap text-ink leading-8">
+        <div className="space-y-4 text-xs leading-6 text-ink-muted">
+          <p className="book-dropcap text-sm text-ink leading-7">
             {lang === 'ar'
-              ? 'يمتدّ هذا الكتاب على مئتي صفحة متوازنة ومنظّمة: عشر صفحات تمهيدية تعرّفك بالكتاب وملفّك العام، تليها تسعة فصول إرشادية بواقع عشرين صفحة لكل فصل، ثم عشر صفحات ختامية تجمع خيوط رحلتك في خطة نموّ هادئة ومتدرّجة لمدّة تسعين يوماً.'
-              : 'This edition unfolds across exactly two hundred structured pages: ten opening pages introducing the guide and your profile, nine twenty-page guidance chapters, and ten closing pages weaving your reflections into a calm ninety-day roadmap.'}
+              ? 'صُمّم هذا الكتاب ليكون دليلاً تربوياً وإرشادياً غير تشخيصي يمتدّ على 200 صفحة منظّمة: عشر صفحات تمهيدية، تليها أربعة أبواب تغطّي الفصول التسعة المعتمدة (20 صفحة لكل فصل) وطبقة التحقّق والبطارية الموسّعة، ثم عشر صفحات ختامية تجمع خيوط رحلتك في خطة نموّ هادئة لمدّة تسعين يوماً.'
+              : 'This edition is a non-diagnostic educational guidance monograph spanning exactly 200 structured pages: ten opening pages, four branches encompassing the nine core and developmental chapters (20 pages each) plus the verification layer and extended battery, and ten closing pages leading into a calm 90-day roadmap.'}
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-            <div className="rounded-lg border border-rule bg-surface/60 px-3.5 py-2.5">
-              <div className="font-semibold text-lapis">
-                {lang === 'ar' ? 'التمهيد والتعريف' : 'Opening Pages'}
+          {isChild && (
+            <div className="rounded-xl border border-[#c9a35f]/45 bg-[#fbf9f5] p-3.5 space-y-2.5 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+              <div className="flex flex-col sm:flex-row items-center gap-3.5">
+                <ChildIllustrationCard
+                  illustrationKey="compass_star"
+                  lang={lang}
+                  compact
+                  className="w-full sm:w-40 shrink-0"
+                />
+                <div className="space-y-1 text-[11.5px] leading-5 text-[#1f3a3d]">
+                  <div className="font-bold text-[#1f3a3d]">
+                    {CHILD_GUARDIAN_NOTE.title[lang]}
+                  </div>
+                  <p className="text-[#3e4c4e]">{CHILD_GUARDIAN_NOTE.body[lang]}</p>
+                  <p className="font-medium text-[#1b6b52]">
+                    {CHILD_GUARDIAN_NOTE.reassurance[lang]}
+                  </p>
+                </div>
               </div>
-              <div className="text-ink-muted tabular-nums">
-                {lang === 'ar' ? 'الصفحات ' : 'Pages '}
-                <span dir="ltr" className="bidi-ltr">1–10</span>
+              <div className="border-t border-[#e2ddd2] pt-2 text-[10.5px] leading-5 text-[#1f3a3d]">
+                <div className="font-bold text-[#c8643c] mb-1">
+                  {lang === 'ar'
+                    ? 'خريطة فصول نسخة الأطفال (0–14) والملحق المستقل:'
+                    : 'Child Edition Map (Chapters 0–14) & Independent Supplement:'}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5">
+                  <div>
+                    <strong>{lang === 'ar' ? 'الفصل 0:' : 'Ch. 0:'}</strong>{' '}
+                    {lang === 'ar' ? 'فحص الاتساق وتنبيه القراءة' : 'Consistency & Reading Care'}
+                  </div>
+                  {CHILD_CHAPTER_MODULES.map((m) => (
+                    <div key={m.chapterId}>
+                      <strong>{lang === 'ar' ? `الفصل ${m.number}:` : `Ch. ${m.number}:`}</strong>{' '}
+                      {m.book.title[lang]}
+                    </div>
+                  ))}
+                  <div>
+                    <strong>{lang === 'ar' ? 'الفصل 4:' : 'Ch. 4:'}</strong>{' '}
+                    {lang === 'ar'
+                      ? 'جسر الأمان اللطيف (اللحظات الصعبة)'
+                      : 'Gentle Safety Moments Bridge'}
+                  </div>
+                  {isBullyingModuleEligible(demographics?.ageCohort) && (
+                    <div className="text-[#8e3b46] font-semibold">
+                      <strong>{lang === 'ar' ? 'ملحق مستقل:' : 'Supplement:'}</strong>{' '}
+                      {STANDALONE_BULLYING_PACKS[demographics!.ageCohort].book.title[lang]}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-            <div className="rounded-lg border border-rule bg-surface/60 px-3.5 py-2.5">
-              <div className="font-semibold text-lapis">
-                {lang === 'ar' ? 'الفصول التسعة' : 'Nine Chapters'}
+          )}
+
+          {isAdolescent && (() => {
+            const teenGuide = getTeenGuideOverview(lang, demographics?.sex);
+            const bodyCopy = getTeenBodyBookCopy(demographics?.sex);
+            return (
+              <div className="rounded-xl border border-[#1f3a3d]/25 bg-[#f4f7f5] p-3.5 space-y-2.5 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+                <div className="flex flex-col sm:flex-row items-center gap-3.5">
+                  <TeenIllustrationCard
+                    illustrationKey="teen_identity_compass"
+                    lang={lang}
+                    compact
+                    className="w-full sm:w-40 shrink-0"
+                  />
+                  <div className="space-y-1 text-[11.5px] leading-5 text-[#1f3a3d]">
+                    <div className="font-bold text-[#1f3a3d]">{teenGuide.badge}</div>
+                    <p className="text-[#3e4c4e]">{teenGuide.intro}</p>
+                    <p className="font-medium text-[#1b6b52]">
+                      {bodyCopy.nonDiagnosticNote[lang]}
+                    </p>
+                  </div>
+                </div>
+                <div className="border-t border-[#d8e0dc] pt-2 text-[10.5px] leading-5 text-[#1f3a3d] space-y-1">
+                  <div className="font-bold text-[#c8643c]">
+                    {lang === 'ar'
+                      ? 'مسار نسخة المراهقين (0–14) + المحاور المتخصّصة:'
+                      : 'Teen Edition Map (Ch. 0–14) & Dedicated Axes:'}
+                  </div>
+                  <ul className="space-y-0.5 ps-4 list-disc">
+                    {teenGuide.highlights.map((item, idx) => (
+                      <li key={idx}>{item[lang]}</li>
+                    ))}
+                  </ul>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-2 gap-y-0.5 pt-1 text-[9.5px] text-[#3e4c4e]">
+                    {TEEN_CHAPTER_MODULES.map((m) => (
+                      <span key={m.chapterId} className="truncate">
+                        <strong className="text-[#1f3a3d]">{m.chapterNumber}.</strong>{' '}
+                        {m.title[lang]}
+                      </span>
+                    ))}
+                  </div>
+                  {isBullyingModuleEligible(demographics?.ageCohort) && (
+                    <div className="text-[#8e3b46] font-semibold pt-0.5">
+                      <strong>{lang === 'ar' ? 'ملحق مستقل مفعّل:' : 'Active Supplement:'}</strong>{' '}
+                      {STANDALONE_BULLYING_PACKS.adolescent.book.title[lang]}
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className="text-ink-muted tabular-nums">
-                {lang === 'ar' ? 'الصفحات ' : 'Pages '}
-                <span dir="ltr" className="bidi-ltr">11–190</span>
+            );
+          })()}
+
+          {isYouthOrAdultCohort(demographics?.ageCohort) && (
+            <div className="rounded-xl border border-[#1f3a3d]/20 bg-[#f4f7f5] px-3.5 py-2.5 text-[11px] leading-5 text-[#1f3a3d] space-y-1 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+              <div className="font-bold text-[#1b6b52]">
+                {lang === 'ar'
+                  ? 'ملحق الشباب والراشدين المضاف (دون تغيير الفصول 1–9):'
+                  : 'Additive Young Adult & Adult Supplement (Chapters 1–9 untouched):'}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5 text-[10.5px] text-[#3e4c4e]">
+                {YOUTH_ADULT_PILLAR_ORDER.map((pid, idx) => (
+                  <span key={pid}>
+                    <strong className="text-[#1f3a3d]">{idx + 1}.</strong>{' '}
+                    {YOUTH_ADULT_PILLARS[pid].label[lang]}
+                  </span>
+                ))}
               </div>
             </div>
-            <div className="rounded-lg border border-rule bg-surface/60 px-3.5 py-2.5">
-              <div className="font-semibold text-lapis">
-                {lang === 'ar' ? 'الخاتمة وخطة 90 يوماً' : 'Closing & 90-Day Plan'}
+          )}
+
+          {isYouthCohort(demographics?.ageCohort) && (
+            <div className="rounded-xl border border-[#1f3a3d]/25 bg-[#f4f7f5] px-3.5 py-2.5 text-[11px] leading-5 text-[#1f3a3d] space-y-1.5 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+              <div className="font-bold text-[#1b6b52]">
+                {lang === 'ar'
+                  ? `خريطة نسخة الشباب المستقلة (${YOUTH_CHAPTER_MODULES.length} فصول: 0–9 · 7 أقسام / 20 ص · مقياس 0–4):`
+                  : `Dedicated Youth Edition Map (${YOUTH_CHAPTER_MODULES.length} Chapters: 0–9 · 7 Sections / 20 pp. · 0–4 Likert):`}
               </div>
-              <div className="text-ink-muted tabular-nums">
-                {lang === 'ar' ? 'الصفحات ' : 'Pages '}
-                <span dir="ltr" className="bidi-ltr">191–200</span>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-2 gap-y-0.5 text-[9.5px] text-[#3e4c4e]">
+                {YOUTH_CHAPTER_MODULES.map((m) => (
+                  <span key={m.chapterId} className="truncate">
+                    <strong className="text-[#1f3a3d]">{m.chapterNumber}.</strong>{' '}
+                    {m.title[lang]}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {demographics && (
+            <div className="rounded-lg border border-lapis/25 bg-lapis-soft/55 px-3 py-2 text-[11px] leading-5 text-ink">
+              <strong className="text-lapis">
+                {lang === 'ar' ? 'معايرة الفئة المرجعية: ' : 'Cohort Reference Calibration: '}
+              </strong>
+              <span>
+                {formatDemographicsLabel(demographics, lang)} ·{' '}
+                {lang === 'ar' ? `نسخة المصفوفة ${activeMatrixVersion}` : `Matrix ${activeMatrixVersion}`}.{' '}
+                {cohortTone.toneGuidance[lang]}
+              </span>
+            </div>
+          )}
+
+          {extendedScoring.validitySummary?.readingAlert.triggered ? (
+            <div className="rounded-lg border border-amber-600/35 bg-[#fbf4e6] px-3.5 py-2.5 text-[11px] leading-5 text-[#543b12] space-y-1">
+              <div className="font-bold text-[#7a5211] flex flex-wrap items-center justify-between gap-2">
+                <span>{extendedScoring.validitySummary.readingAlert.title[lang]}</span>
+                <span className="tabular-nums text-[10px] font-medium">
+                  {lang === 'ar'
+                    ? `الاتساق: ${extendedScoring.validitySummary.internalConsistencyScore ?? '—'}/100 · الدفاعية الكمالية: ${extendedScoring.validitySummary.defensivePerfectionismScore ?? '—'}/100`
+                    : `Consistency: ${extendedScoring.validitySummary.internalConsistencyScore ?? '—'}/100 · Defensive: ${extendedScoring.validitySummary.defensivePerfectionismScore ?? '—'}/100`}
+                </span>
+              </div>
+              <p>{extendedScoring.validitySummary.readingAlert.message[lang]}</p>
+              <p className="font-medium text-[#6b4810]">
+                {extendedScoring.validitySummary.readingAlert.suggestion[lang]}
+              </p>
+            </div>
+          ) : (
+            extendedScoring.validitySummary &&
+            extendedScoring.validitySummary.answeredCount > 0 && (
+              <div className="rounded-lg border border-sage/30 bg-sage-soft/60 px-3 py-2 text-[11px] leading-5 text-ink flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <strong className="text-sage">
+                    {lang === 'ar' ? 'مؤشر الفصل 0: ' : 'Chapter 0 Check: '}
+                  </strong>
+                  {extendedScoring.validitySummary.readingAlert.message[lang]}
+                </span>
+                <span className="tabular-nums text-[10px] text-sage font-semibold shrink-0">
+                  {lang === 'ar'
+                    ? `الاتساق ${extendedScoring.validitySummary.internalConsistencyScore ?? '—'}/100`
+                    : `Consistency ${extendedScoring.validitySummary.internalConsistencyScore ?? '—'}/100`}
+                </span>
+              </div>
+            )
+          )}
+
+          {/* 4 Branches + Verification Layer Overview */}
+          <div className="space-y-2">
+            <div className="font-semibold text-bronze">
+              {lang === 'ar'
+                ? 'هيكل الأبواب الأربعة وطبقة التحقق (نظام الاختبار لكل فصل):'
+                : 'The Four Branches & Verification Layer (Per-Chapter Test System):'}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] leading-5">
+              <div className="sm:col-span-2 rounded-lg border border-rule bg-surface/65 px-3 py-2 flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <span className="font-semibold text-lapis">
+                    {VERIFICATION_LAYER_META.label[lang]}
+                  </span>
+                  <span className="text-ink-muted ms-1.5">
+                    — {lang === 'ar'
+                      ? '10 بنود صدق واتساق ومثالية دفاعية (0–4) + 3 أسئلة سردية اختيارية تضبط دقة القراءة وبوابة الأمان.'
+                      : '10 validity, consistency & defensive perfectionism items (0–4) + 3 optional narrative prompts refining interpretation and Safety Gate.'}
+                  </span>
+                </div>
+              </div>
+              {BOOK_BRANCHES.map((branch) => {
+                const brRange = getBranchBookPageRange(branch);
+                return (
+                  <div
+                    key={branch.id}
+                    className="rounded-lg border border-rule bg-surface/55 px-3 py-2 space-y-0.5"
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-semibold text-ink">
+                        {branch.shortLabel[lang]}: {branch.title[lang]}
+                      </span>
+                      <span className="text-[10px] text-bronze tabular-nums shrink-0">
+                        {brRange ? (
+                          <span dir="ltr" className="bidi-ltr">
+                            {lang === 'ar' ? `ص ${brRange.start}–${brRange.end}` : `pp. ${brRange.start}–${brRange.end}`}
+                          </span>
+                        ) : (
+                          <span>{lang === 'ar' ? 'مُدمَج' : 'Integrated'}</span>
+                        )}
+                      </span>
+                    </div>
+                    <p className="text-ink-muted text-[10.5px] leading-4.5">
+                      {branch.tocNote[lang]}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 7-Section Internal Chapter Architecture */}
+          <div className="space-y-2 pt-1">
+            <div className="font-semibold text-bronze">
+              {lang === 'ar'
+                ? 'كيف يُبنى كل فصل من الفصول التسعة (20 صفحة · 7 أقسام متسلسلة):'
+                : 'Inside Each 20-Page Chapter (7 Sequential Sections):'}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-[11px] leading-5">
+              {CHAPTER_SECTIONS_SCHEMA.map((sec) => (
+                <div
+                  key={sec.key}
+                  className="border-t border-rule pt-1.5 flex items-start justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-ink">
+                      {sec.order}. {sec.title[lang]}
+                    </div>
+                    <p className="text-ink-muted text-[10.5px] leading-4.5">
+                      {sec.description[lang]}
+                    </p>
+                  </div>
+                  <span className="text-[10px] text-bronze tabular-nums whitespace-nowrap shrink-0 pt-0.5">
+                    <span dir="ltr" className="bidi-ltr">
+                      {sec.chapterPageRange}
+                    </span>
+                  </span>
+                </div>
+              ))}
+              <div className="border-t border-rule pt-1.5 flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-semibold text-lapis">
+                    {lang === 'ar' ? 'آلية الاختبار المستقل لكل فصل' : 'Independent Per-Chapter Testing'}
+                  </div>
+                  <p className="text-ink-muted text-[10.5px] leading-4.5">
+                    {lang === 'ar'
+                      ? 'يمكنك إكمال كل فصل على حدة مع حفظ تلقائي فوري، لتنعكس نتائجه مباشرة داخل أقسامه السبعة.'
+                      : 'Complete any chapter at your own pace with auto-save; results flow immediately into its 7 sections.'}
+                  </p>
+                </div>
+                <span className="text-[10px] text-bronze tabular-nums whitespace-nowrap shrink-0 pt-0.5">
+                  <span dir="ltr" className="bidi-ltr">191–200</span>
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="text-xs font-semibold text-bronze pt-1">
+          <div className="rounded-lg border border-rule bg-paper/90 px-3 py-2 text-[10.5px] leading-5 text-ink-muted">
+            <strong className="text-ink">
+              {lang === 'ar' ? 'تذكير مهني هادئ: ' : 'Gentle Reminder: '}
+            </strong>
             {lang === 'ar'
-              ? 'كيف تتكوّن صفحات كل فصل (عشرون صفحة):'
-              : 'How each twenty-page chapter is organized:'}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs leading-6">
-            <div className="border-t border-rule pt-3 space-y-1">
-              <div className="font-semibold text-ink">
-                {lang === 'ar'
-                  ? 'صفحات الافتتاحية والإطار'
-                  : 'Opening & Framework Pages'}
-              </div>
-              <div className="text-[11px] text-bronze tabular-nums">
-                {lang === 'ar' ? 'أوّل 6 صفحات من كل فصل' : 'Pages 1–6 of each chapter'}
-              </div>
-              <p>
-                {lang === 'ar'
-                  ? 'مدخل الفصل، الإطار التربوي والمعرفي، وبنود الاستكشاف الذاتي مع إجاباتك المسجّلة.'
-                  : 'Chapter opener, educational framework, and exploratory items with your recorded responses.'}
-              </p>
-            </div>
-            <div className="border-t border-rule pt-3 space-y-1">
-              <div className="font-semibold text-ink">
-                {lang === 'ar'
-                  ? 'صفحات التحليل والقراءة التربوية'
-                  : 'Analysis & Educational Reading Pages'}
-              </div>
-              <div className="text-[11px] text-bronze tabular-nums">
-                {lang === 'ar' ? 'الصفحات 7 إلى 12 من كل فصل' : 'Pages 7–12 of each chapter'}
-              </div>
-              <p>
-                {lang === 'ar'
-                  ? 'المخطط البياني للمؤشرات، قراءة تفصيلية في أبعاد الفصل، وأثرها في الذات والأسرة والعلاقات.'
-                  : 'Visual indicator profile, subscale reading, and reflection on self, family, and social life.'}
-              </p>
-            </div>
-            <div className="border-t border-rule pt-3 space-y-1">
-              <div className="font-semibold text-ink">
-                {lang === 'ar'
-                  ? 'صفحات التطبيق والتدريب الإرشادي'
-                  : 'Applied Practice & Guidance Pages'}
-              </div>
-              <div className="text-[11px] text-bronze tabular-nums">
-                {lang === 'ar' ? 'الصفحات 13 إلى 18 من كل فصل' : 'Pages 13–18 of each chapter'}
-              </div>
-              <p>
-                {lang === 'ar'
-                  ? 'ثلاثة تمارين عملية، ورقة متابعة أسبوعية، وإرشادات وتنبيهات تربوية ونفسية داعمة.'
-                  : 'Three practical exercises, a weekly integration sheet, and supportive educational guidance.'}
-              </p>
-            </div>
-            <div className="border-t border-rule pt-3 space-y-1">
-              <div className="font-semibold text-ink">
-                {lang === 'ar'
-                  ? 'صفحات التأمل والكتابة الحرة'
-                  : 'Contemplation & Journaling Pages'}
-              </div>
-              <div className="text-[11px] text-bronze tabular-nums">
-                {lang === 'ar' ? 'آخر صفحتين من كل فصل (19–20)' : 'Pages 19–20 of each chapter'}
-              </div>
-              <p>
-                {lang === 'ar'
-                  ? 'أقوال وخواطر مختارة مرتبطة بالمحور، ومساحة تأمل وتدوين شخصي حرّ بالوتيرة التي تناسبك.'
-                  : 'Curated quotes tied to the theme, and open journaling space at your own pace.'}
-              </p>
-            </div>
+              ? 'جميع النتائج والمؤشرات في هذا الكتاب استكشافية وتثقيفية لمساعدتك على الوعي بالنفس وتطوير عاداتك، ولا تُعدّ تشخيصاً سريرياً أو بديلاً عن مختص نفسي مرخّص.'
+              : 'All scores and reflections are exploratory and educational—supporting self-awareness and healthy habits, never a clinical diagnosis or substitute for licensed care.'}
           </div>
         </div>
       );
       break;
 
     case 'toc': {
-      const slice = page.sliceIndex === 0 ? chapters.slice(0, 5) : chapters.slice(5);
+      const targetBranches =
+        page.sliceIndex === 0
+          ? BOOK_BRANCHES.filter((b) => b.order === 1 || b.order === 2)
+          : BOOK_BRANCHES.filter((b) => b.order === 3 || b.order === 4);
+
       body = (
         <div className="space-y-4">
           {page.sliceIndex === 0 && (
-            <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-3 bg-surface/45 px-3 py-2.5 rounded-lg">
-              <div className="min-w-0 space-y-1">
-                <div className="font-semibold text-base text-lapis leading-relaxed break-words">
-                  {lang === 'ar'
-                    ? 'الجزء التمهيدي: صفحات الافتتاحية والإطار'
-                    : 'Front Matter: Opening & Overview Pages'}
-                </div>
-                <div className="text-xs text-ink-muted leading-6 break-words">
-                  {lang === 'ar'
-                    ? 'الغلاف، إخلاء المسؤولية العلمية والخصوصية، الإهداء، دليل القراءة، الفهرس، والملخص البصري'
-                    : 'Cover, scientific disclaimer & privacy, dedication, reading guide, contents, and visual overview'}
-                </div>
-              </div>
-              <div className="text-xs font-semibold text-bronze tabular-nums whitespace-nowrap shrink-0">
-                <span dir="ltr" className="bidi-ltr">1–10</span>
-              </div>
-            </div>
-          )}
-
-          {slice.map((ch) => {
-            const startP = 11 + (ch.number - 1) * 20;
-            const endP = startP + 19;
-            return (
-              <div
-                key={ch.id}
-                className="flex items-baseline justify-between gap-4 border-b border-rule pb-3.5"
-              >
-                <div className="min-w-0 space-y-1">
-                  <div className="text-base sm:text-lg font-bold text-ink leading-relaxed break-words">
+            <>
+              <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-2.5 bg-surface/50 px-3 py-2 rounded-lg">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="font-semibold text-sm text-lapis leading-relaxed break-words">
                     {lang === 'ar'
-                      ? `الفصل ${ch.number}: ${ch.title.ar}`
-                      : `Chapter ${ch.number}: ${ch.title.en}`}
+                      ? 'الجزء التمهيدي: صفحات الافتتاحية والملخص البصري'
+                      : 'Front Matter: Opening & Visual Overview'}
                   </div>
-                  <div className="text-xs text-ink-muted leading-6 break-words">
-                    {ch.subtitle[lang]}
+                  <div className="text-[11px] text-ink-muted leading-5 break-words">
+                    {lang === 'ar'
+                      ? 'الغلاف (1)، إخلاء المسؤولية (2)، الإهداء (3)، دليل القراءة (4)، الفهرس (5–6)، الملخص والخريطة البصرية (7–10)'
+                      : 'Cover (1), Disclaimer (2), Dedication (3), Reading Guide (4), TOC (5–6), Summary & Visual Maps (7–10)'}
                   </div>
                 </div>
                 <div className="text-xs font-semibold text-bronze tabular-nums whitespace-nowrap shrink-0">
-                  <span dir="ltr" className="bidi-ltr">
-                    {startP}–{endP}
-                  </span>
+                  <span dir="ltr" className="bidi-ltr">1–10</span>
                 </div>
+              </div>
+
+              <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-2.5 px-3 py-1.5">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="font-semibold text-sm text-ink leading-relaxed break-words">
+                    {VERIFICATION_LAYER_META.label[lang]}: {VERIFICATION_LAYER_META.title[lang]}
+                  </div>
+                  <div className="text-[11px] text-ink-muted leading-5 break-words">
+                    {lang === 'ar'
+                      ? 'تُدمج مؤشرات الصدق والاتساق والبصمة السردية (OE-1 إلى OE-3) ضمن الخريطة البصرية والخلاصة.'
+                      : 'Validity indicators and narrative prompts (OE-1–OE-3) integrate into the visual maps and synthesis.'}
+                  </div>
+                </div>
+                <div className="text-[11px] font-semibold text-bronze tabular-nums whitespace-nowrap shrink-0">
+                  <span dir="ltr" className="bidi-ltr">8–10, 191</span>
+                </div>
+              </div>
+            </>
+          )}
+
+          {targetBranches.map((branch) => {
+            const brRange = getBranchBookPageRange(branch);
+            const brChapters = chapters.filter((ch) =>
+              branch.chapterIds.includes(ch.id),
+            );
+
+            return (
+              <div key={branch.id} className="space-y-2 border-b border-rule pb-3">
+                <div className="flex items-baseline justify-between gap-4 bg-surface/45 px-3 py-1.5 rounded-md">
+                  <div className="min-w-0">
+                    <span className="font-bold text-sm text-lapis">
+                      {branch.shortLabel[lang]}: {branch.title[lang]}
+                    </span>
+                    <span className="text-[11px] text-ink-muted ms-2">
+                      ({branch.subtitle[lang]})
+                    </span>
+                  </div>
+                  <div className="text-xs font-semibold text-bronze tabular-nums whitespace-nowrap shrink-0">
+                    {brRange ? (
+                      <span dir="ltr" className="bidi-ltr">
+                        {brRange.start}–{brRange.end}
+                      </span>
+                    ) : (
+                      <span>{lang === 'ar' ? 'مُدمَج بالفصول' : 'Integrated'}</span>
+                    )}
+                  </div>
+                </div>
+
+                {brChapters.length > 0 ? (
+                  <div className="space-y-1.5 ps-3">
+                    {brChapters.map((ch) => {
+                      const range = getChapterPageRange(ch.number);
+                      return (
+                        <div
+                          key={ch.id}
+                          className="flex items-baseline justify-between gap-4 border-b border-rule/50 last:border-b-0 pb-1.5 last:pb-0"
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="text-sm font-semibold text-ink leading-snug break-words">
+                              {lang === 'ar'
+                                ? `الفصل ${ch.number}: ${ch.title.ar}`
+                                : `Chapter ${ch.number}: ${ch.title.en}`}
+                            </div>
+                            <div className="text-[11px] text-ink-muted leading-4.5 break-words">
+                              {ch.subtitle[lang]}
+                            </div>
+                          </div>
+                          <div className="text-xs font-semibold text-bronze tabular-nums whitespace-nowrap shrink-0">
+                            <span dir="ltr" className="bidi-ltr">
+                              {range.start}–{range.end}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-ink-muted leading-5 ps-3">
+                    {branch.tocNote[lang]}
+                  </p>
+                )}
               </div>
             );
           })}
 
           {page.sliceIndex === 1 && (
-            <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-3.5 pt-1">
-              <div className="min-w-0 space-y-1">
-                <div className="text-base sm:text-lg font-bold text-lapis leading-relaxed break-words">
-                  {lang === 'ar'
-                    ? 'الخاتمة: الخلاصة الإرشادية وخطة 90 يوماً والمراجع'
-                    : 'Closing: Guidance Synthesis, 90-Day Plan & References'}
+            <>
+              <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-3 pt-1 px-3 py-2 bg-surface/45 rounded-lg">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-sm font-bold text-lapis leading-relaxed break-words">
+                    {lang === 'ar'
+                      ? 'الخاتمة: الخلاصة التكاملية وخطة 90 يوماً والمراجع'
+                      : 'Closing: Synthesis, 90-Day Plan & References'}
+                  </div>
+                  <div className="text-[11px] text-ink-muted leading-5 break-words">
+                    {lang === 'ar'
+                      ? 'الخلاصة (191–192)، خطة 90 يوماً (193–195)، المراجع العلمية (196–197)، الدعم المختص (198)، الرسالة والخاتمة (199–200)'
+                      : 'Synthesis (191–192), 90-Day Plan (193–195), Bibliography (196–197), Licensed Support (198), Closing Letter (199–200)'}
+                  </div>
                 </div>
-                <div className="text-xs text-ink-muted leading-6 break-words">
-                  {lang === 'ar'
-                    ? 'ربط خيوط الفصول التسعة، خطة عملية لثلاثة أشهر، المراجع العلمية، ومتى يُستعان بمختص، ورسالة إلى المستقبل'
-                    : 'Connecting all nine chapters, a three-month action plan, scholarly references, professional support guide, and closing letter'}
+                <div className="text-xs font-semibold text-bronze tabular-nums whitespace-nowrap shrink-0">
+                  <span dir="ltr" className="bidi-ltr">191–200</span>
                 </div>
               </div>
-              <div className="text-xs font-semibold text-bronze tabular-nums whitespace-nowrap shrink-0">
-                <span dir="ltr" className="bidi-ltr">191–200</span>
+
+              <div className="rounded-lg border border-rule bg-paper/90 px-3 py-2 text-[10.5px] leading-5 text-ink-muted">
+                <span className="font-semibold text-bronze">
+                  {lang === 'ar'
+                    ? 'الأقسام السبعة داخل كل فصل (20 صفحة): '
+                    : 'Inside every 20-page chapter: '}
+                </span>
+                {CHAPTER_SECTIONS_SCHEMA.map((sec) => `${sec.order}. ${sec.title[lang]}`).join(' · ')}
               </div>
-            </div>
+            </>
           )}
         </div>
       );
@@ -712,40 +1053,319 @@ export function BookPageRenderer({
       break;
     }
 
-    case 'chapter-divider':
+    case 'chapter-divider': {
       if (!chapter) break;
+      const openingThought =
+        chapter.sections?.openingThought?.[lang] ??
+        companionBundle?.dividerQuote[lang] ??
+        chapter.epigraph[lang];
+      const openingLetter =
+        chapter.sections?.openingLetter?.[lang] ??
+        chapterDepth?.encouragementLetter[lang] ??
+        OPENING_LETTERS[chapter.number % OPENING_LETTERS.length].body[lang];
+      if (isChild && (childMod || childPack)) {
+        const cTitle = childMod ? childMod.book.title[lang] : childPack!.friendlyTitle[lang];
+        const cBadge = childMod ? childMod.book.badge[lang] : childPack!.badge[lang];
+        const cSub = childMod ? childMod.book.subtitle[lang] : childPack!.storyTitle[lang];
+        const cSvg = childMod ? childMod.book.heroIllustration : childPack!.illustrationKey;
+        const cThought = childMod ? childMod.book.openingThought[lang] : childPack!.cheerNote[lang];
+        const cLetter = childMod ? childMod.book.openingLetter(displayName)[lang] : childPack!.cheerNote[lang];
+        body = (
+          <div className="flex flex-col items-center justify-center text-center py-6 space-y-4">
+            <div className={`text-xs font-semibold text-[#c8643c] tabular-nums ${lang === 'en' ? 'tracking-wider' : ''}`}>
+              {lang === 'ar'
+                ? `الفصل 0${chapter.number} · ${cBadge}`
+                : `CHAPTER 0${chapter.number} · ${cBadge}`}
+            </div>
+            <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[#1f3a3d]">
+              {cTitle}
+            </h2>
+            <p className="text-sm text-[#4a5759] max-w-md">{cSub}</p>
+            <ChildIllustrationCard
+              illustrationKey={cSvg}
+              lang={lang}
+              className="w-full max-w-[300px]"
+            />
+            <div className="max-w-md w-full rounded-xl border border-[#c9a35f]/45 bg-[#fbf9f5] px-5 py-3.5 text-center space-y-1.5 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+              <div className="text-[11px] font-bold text-[#1b6b52]">
+                {lang === 'ar'
+                  ? `رسالة دافئة لك يا ${displayName}`
+                  : `A Warm Note for ${displayName}`}
+              </div>
+              <p className="text-xs font-semibold text-[#1f3a3d]">«{cThought}»</p>
+              <p className="text-[11.5px] leading-6 text-[#3e4c4e]">{cLetter}</p>
+            </div>
+          </div>
+        );
+        break;
+      }
+      if (isAdolescent) {
+        const teenMod = getTeenModuleByChapterId(chapter.id);
+        const teenPack = getTeenChapterPack(chapter.id, demographics?.sex);
+        if (teenMod) {
+          const loc = localizeTeenModule(teenMod, displayName, demographics?.sex);
+          const bodyCopy = getTeenBodyBookCopy(demographics?.sex);
+          body = (
+            <div className="flex flex-col items-center justify-center text-center py-5 space-y-3.5">
+              <div className={`text-xs font-semibold text-[#c8643c] tabular-nums ${lang === 'en' ? 'tracking-wider' : ''}`}>
+                {loc.badge[lang]}
+              </div>
+              <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[#1f3a3d]">
+                {loc.title[lang]}
+              </h2>
+              <p className="text-sm text-[#4a5759] max-w-lg">{loc.subtitle[lang]}</p>
+              <TeenIllustrationCard
+                illustrationKey={teenMod.heroIllustration}
+                lang={lang}
+                className="w-full max-w-[260px]"
+              />
+              <div className="max-w-lg w-full rounded-xl border border-[#1f3a3d]/20 bg-[#f6f8f7] px-5 py-3.5 text-start space-y-1.5 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+                <div className="text-[11px] font-bold text-[#1b6b52]">
+                  {lang === 'ar'
+                    ? `رسالة مخصّصة — ${displayName}`
+                    : `Personalized Letter — ${displayName}`}
+                </div>
+                <p className="text-xs font-semibold text-[#1f3a3d]">«{loc.openingThought[lang]}»</p>
+                <p className="text-[11.5px] leading-6 text-[#1f3a3d]">{loc.openingLetter[lang]}</p>
+                <p className="text-[11px] leading-5 text-[#1b6b52] font-medium">{loc.companionLetter[lang]}</p>
+              </div>
+              {loc.bodyAxisBridge && (
+                <div className="max-w-lg w-full rounded-xl border border-[#c9a35f]/45 bg-[#fbf9f5] px-4 py-2.5 text-start space-y-1 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+                  <div className="text-[11px] font-bold text-[#1f3a3d]">
+                    {bodyCopy.badge[lang]}
+                  </div>
+                  <p className="text-[11px] leading-5 text-[#3e4c4e]">
+                    {loc.bodyAxisBridge[lang]}
+                  </p>
+                </div>
+              )}
+              {teenMod.linkBodyExercise && (
+                <div className="max-w-lg w-full rounded-lg border border-[#c9a35f]/40 bg-[#fbf9f5] px-4 py-2 text-start text-[10.5px] font-semibold text-[#1b6b52] print-avoid-break break-inside-avoid">
+                  {lang === 'ar' ? 'تمارين محور الجسد والرياضة: ' : 'Body & Movement Exercises: '}
+                  {TEEN_BODY_PRACTICAL_EXERCISES.map((ex) => ex.title[lang]).join(' · ')}
+                </div>
+              )}
+              {teenMod.linkBullying && (
+                <div className="max-w-lg w-full rounded-lg border border-[#d9b2b8] bg-[#fcf3f4] px-4 py-2 text-[10.5px] text-[#6e2731] print-avoid-break break-inside-avoid">
+                  <strong>{lang === 'ar' ? 'ملحق مناهضة التنمر المستقل: ' : 'Teen Bullying Supplement: '}</strong>
+                  {STANDALONE_BULLYING_PACKS.adolescent.book.title[lang]}
+                </div>
+              )}
+            </div>
+          );
+          break;
+        }
+        if (teenPack) {
+          const bodyCopy = getTeenBodyBookCopy(demographics?.sex);
+          body = (
+            <div className="flex flex-col items-center justify-center text-center py-6 space-y-4">
+              <div className={`text-xs font-semibold text-[#c8643c] tabular-nums ${lang === 'en' ? 'tracking-wider' : ''}`}>
+                {teenPack.badge[lang]}
+              </div>
+              <h2 className="font-editorial text-3xl sm:text-4xl font-bold text-[#1f3a3d]">
+                {teenPack.title[lang]}
+              </h2>
+              <p className="text-sm text-[#4a5759] max-w-lg">{teenPack.subtitle[lang]}</p>
+              <TeenIllustrationCard
+                illustrationKey={teenPack.illustrationKey}
+                lang={lang}
+                className="w-full max-w-[280px]"
+              />
+              <div className="max-w-lg w-full rounded-xl border border-[#1f3a3d]/20 bg-[#f6f8f7] px-5 py-3.5 text-start space-y-2 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+                <div className="text-[11px] font-bold text-[#1b6b52]">
+                  {lang === 'ar'
+                    ? `ملاحظة مخصّصة — ${displayName}`
+                    : `Personalized Note — ${displayName}`}
+                </div>
+                <p className="text-xs leading-6 text-[#1f3a3d]">{teenPack.companionNote[lang]}</p>
+                <p className="text-[11px] leading-5 text-[#4a5759]">{teenPack.contextNote[lang]}</p>
+              </div>
+              {teenPack.linkBodyExercise && (
+                <div className="max-w-lg w-full rounded-xl border border-[#c9a35f]/45 bg-[#fbf9f5] px-4 py-3 text-start space-y-1.5 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+                  <div className="text-[11px] font-bold text-[#1f3a3d]">
+                    {bodyCopy.badge[lang]}
+                  </div>
+                  <p className="text-[11px] leading-5 text-[#3e4c4e]">
+                    {bodyCopy.genderExamples.bodyChangesContext[lang]}
+                  </p>
+                  <div className="text-[10.5px] font-semibold text-[#1b6b52]">
+                    {lang === 'ar' ? 'تمارين عملية مرتبطة: ' : 'Linked Exercises: '}
+                    {TEEN_BODY_PRACTICAL_EXERCISES.map((ex) => ex.title[lang]).join(' · ')}
+                  </div>
+                </div>
+              )}
+              {teenPack.linkBullying && (
+                <div className="max-w-lg w-full rounded-lg border border-[#d9b2b8] bg-[#fcf3f4] px-4 py-2 text-[10.5px] text-[#6e2731] print-avoid-break break-inside-avoid">
+                  <strong>{lang === 'ar' ? 'ملحق مناهضة التنمر المستقل: ' : 'Teen Bullying Supplement: '}</strong>
+                  {STANDALONE_BULLYING_PACKS.adolescent.book.title[lang]}
+                </div>
+              )}
+            </div>
+          );
+          break;
+        }
+      }
       body = (
-        <div className="flex flex-col items-center justify-center text-center py-14 space-y-5">
+        <div className="flex flex-col items-center justify-center text-center py-8 space-y-5">
           <div className={`text-xs font-semibold text-bronze tabular-nums ${lang === 'en' ? 'tracking-widest' : ''}`}>
-            {lang === 'ar' ? `الفصل 0${chapter.number}` : `CHAPTER 0${chapter.number}`}
+            {lang === 'ar'
+              ? `الفصل 0${chapter.number} · 1. الافتتاحية`
+              : `CHAPTER 0${chapter.number} · 1. OPENING`}
           </div>
           <h2 className="font-editorial text-4xl font-bold text-ink">
             {chapter.title[lang]}
           </h2>
           <p className="text-sm text-ink-muted max-w-md">{chapter.subtitle[lang]}</p>
-          <div className="h-px w-20 bg-rule-strong my-2" />
+          <div className="h-px w-20 bg-rule-strong my-1" />
           <p className="font-editorial text-xl text-lapis max-w-md leading-relaxed">
             «{chapter.epigraph[lang]}»
           </p>
-          {companionBundle && (
-            <div className="max-w-md mt-4 bg-surface/80 border border-rule rounded-xl px-5 py-3.5 space-y-1 text-center">
-              <p className="text-xs leading-6 text-ink">
-                «{companionBundle.dividerQuote[lang]}»
-              </p>
-              <div className="text-[11px] text-bronze font-medium">
-                {companionBundle.dividerAuthor[lang]}
+          {openingThought && (
+            <div className="max-w-md bg-surface/80 border border-rule rounded-xl px-5 py-3 space-y-1 text-center">
+              <div className="text-[10.5px] font-semibold text-bronze">
+                {lang === 'ar' ? 'خاطرة تأملية' : 'Reflective Thought'}
               </div>
+              <p className="text-xs leading-6 text-ink">«{openingThought}»</p>
+              {companionBundle?.dividerAuthor[lang] && (
+                <div className="text-[11px] text-bronze font-medium">
+                  {companionBundle.dividerAuthor[lang]}
+                </div>
+              )}
             </div>
           )}
+          <div className="max-w-lg w-full bg-paper border-s-4 border-lapis rounded-md px-5 py-3.5 text-start space-y-1">
+            <div className="text-[11px] font-semibold text-lapis">
+              {lang === 'ar'
+                ? `رسالة افتتاحية دافئة — ${displayName}`
+                : `A Warm Opening Letter — ${displayName}`}
+            </div>
+            <p className="text-xs leading-6 text-ink-muted">{openingLetter}</p>
+          </div>
         </div>
       );
       break;
+    }
 
     case 'chapter-framework':
       if (!chapter) break;
       body =
         page.sliceIndex === 0 ? (
           <div className="space-y-4 text-sm leading-7 text-ink-muted">
+            {isChild && childMod && childScore ? (
+              <div className="space-y-3 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+                <div className="rounded-xl border border-[#d4e2e3] bg-[#f0f5f5] p-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-[#1f3a3d]">
+                      {childScore.evaluationHeadline[lang]}
+                    </span>
+                    <span dir="ltr" className="font-bold text-[#1b6b52] tabular-nums">
+                      {childScore.overallScore100 !== null ? `${childScore.overallScore100}%` : '—'}
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] text-[#3e4c4e] leading-5">
+                    {childScore.evaluationBody[lang]}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {childScore.subscaleOrder.map((sid) => {
+                      const sub = childScore.subscales[sid];
+                      const pct = sub.score100 ?? 0;
+                      const barColor =
+                        pct >= 67 ? 'bg-[#1b6b52]' : pct >= 34 ? 'bg-[#c9a35f]' : 'bg-[#c8643c]';
+                      return (
+                        <div key={sid} className="bg-white border border-[#e2ddd2] rounded-lg p-2 space-y-1 text-[10.5px]">
+                          <div className="flex justify-between gap-1 font-semibold text-[#1f3a3d]">
+                            <span className="truncate">{sub.label[lang]}</span>
+                            <span dir="ltr" className="tabular-nums text-[#b88b4a] shrink-0">
+                              {sub.score100 !== null ? `${sub.score100}%` : '—'}
+                            </span>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-[#e6ebe9] overflow-hidden">
+                            <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pct}%` }} />
+                          </div>
+                          <p className="text-[10px] text-[#5f6769] leading-4">{sub.summary[lang]}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[#c9a35f]/45 bg-[#fbf9f5] p-4 flex flex-col sm:flex-row items-center gap-4">
+                  <ChildIllustrationCard
+                    illustrationKey={childMod.book.heroIllustration}
+                    lang={lang}
+                    compact
+                    className="w-full sm:w-44 shrink-0"
+                  />
+                  <div className="space-y-1.5 text-xs leading-6 text-[#1f3a3d]">
+                    <div className="font-bold text-[#c8643c]">
+                      {lang === 'ar'
+                        ? `حكاية الفصل: ${childMod.book.story.title.ar}`
+                        : `Chapter Story: ${childMod.book.story.title.en}`}
+                    </div>
+                    <p>{childMod.book.story.body[lang]}</p>
+                    <p className="font-semibold text-[#1b6b52]">
+                      {childMod.book.story.moral[lang]}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              isChild &&
+              childPack && (
+                <div className="rounded-xl border border-[#c9a35f]/45 bg-[#fbf9f5] p-4 flex flex-col sm:flex-row items-center gap-4 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+                  <ChildIllustrationCard
+                    illustrationKey={childPack.illustrationKey}
+                    lang={lang}
+                    compact
+                    className="w-full sm:w-44 shrink-0"
+                  />
+                  <div className="space-y-1.5 text-xs leading-6 text-[#1f3a3d]">
+                    <div className="font-bold text-[#c8643c]">
+                      {lang === 'ar'
+                        ? `حكاية الفصل: ${childPack.storyTitle.ar}`
+                        : `Chapter Story: ${childPack.storyTitle.en}`}
+                    </div>
+                    <p>{childPack.storyBody[lang]}</p>
+                    <p className="font-semibold text-[#1b6b52]">
+                      {childPack.storyMoral[lang]}
+                    </p>
+                  </div>
+                </div>
+              )
+            )}
+            {chapterScore && (
+              <div className="rounded-xl border border-rule bg-surface/75 p-4 space-y-2.5 print-avoid-break">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-lapis">
+                    {lang === 'ar'
+                      ? 'ملخص درجاتك في هذا الفصل'
+                      : 'Your Assessment Snapshot for This Chapter'}
+                  </span>
+                  <span className="font-bold text-bronze tabular-nums">
+                    {chapterScore.overallScore !== null
+                      ? `${chapterScore.overallScore}% · ${getBandLabel(chapterBand, lang)}`
+                      : lang === 'ar'
+                        ? 'لم يُجب بعد'
+                        : 'Pending'}
+                  </span>
+                </div>
+                <SubscaleBars scores={chapterScore.subscaleScores} lang={lang} />
+                <p className="text-[11px] text-ink-muted tabular-nums">
+                  {lang === 'ar'
+                    ? `أجبت عن ${chapterScore.answeredCount} من أصل ${chapterScore.totalQuestions} بنداً${chapterScore.skippedCount > 0 ? ` (تخطّيت ${chapterScore.skippedCount})` : ''}.`
+                    : `${chapterScore.answeredCount} of ${chapterScore.totalQuestions} items answered${chapterScore.skippedCount > 0 ? ` (${chapterScore.skippedCount} skipped)` : ''}.`}
+                  {demographics &&
+                    chapterScore.overallScore !== null &&
+                    typeof chapterScore.rawOverallScore === 'number' && (
+                      <>
+                        {' · '}
+                        {lang === 'ar'
+                          ? `الدرجة الخام: ${chapterScore.rawOverallScore}% · مرجع الفئة: ${chapterScore.normReferenceMean ?? '—'}% (${activeMatrixVersion})`
+                          : `Raw: ${chapterScore.rawOverallScore}% · Cohort ref: ${chapterScore.normReferenceMean ?? '—'}% (${activeMatrixVersion})`}
+                      </>
+                    )}
+                </p>
+              </div>
+            )}
             <div className="font-semibold text-lapis">{chapter.frameworkName[lang]}</div>
             <p className="book-dropcap text-ink">{chapter.frameworkExplanation[lang]}</p>
             {chapterDepth?.scienceLens.map((para, idx) => (
@@ -834,14 +1454,30 @@ export function BookPageRenderer({
         ) : (
           <div className="space-y-4">
             <div className="space-y-3">
-              {chapter.subscales.map((sub) => (
-                <div key={sub.id} className="border-b border-rule pb-2.5 space-y-1">
-                  <div className="font-semibold text-sm text-ink">{sub.label[lang]}</div>
-                  <p className="text-xs leading-relaxed text-ink-muted">
-                    {sub.description[lang]}
-                  </p>
-                </div>
-              ))}
+              {chapter.subscales.map((sub) => {
+                const subScore = chapterScore?.subscaleScores.find(
+                  (ss) => ss.subscale.id === sub.id,
+                );
+                return (
+                  <div key={sub.id} className="border-b border-rule pb-2.5 space-y-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="font-semibold text-sm text-ink">{sub.label[lang]}</div>
+                      {subScore && (
+                        <span className="text-[11px] font-medium text-bronze tabular-nums shrink-0">
+                          {subScore.score !== null
+                            ? `${subScore.score}% · ${getBandLabel(subScore.band, lang)}`
+                            : lang === 'ar'
+                              ? '—'
+                              : '—'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs leading-relaxed text-ink-muted">
+                      {sub.description[lang]}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
             {chapterDepth && (
               <div className="bg-surface border border-rule rounded-xl p-4 space-y-2.5 text-xs leading-relaxed">
@@ -878,14 +1514,52 @@ export function BookPageRenderer({
         <div className="space-y-3.5">
           {subset.map((q, i) => {
             const val = answers[q.id];
+            const activeLikert = isChild ? CHILD_LIKERT_LABELS[lang] : s.likert;
+            const modQ = childMod ? childMod.getQuestion(q.id) : undefined;
+            const displayQuestionText = modQ
+              ? modQ.text[lang]
+              : isChild
+                ? getChildQuestionText(q, lang)
+                : q.text[lang];
             const ansText =
               val === 'skip'
                 ? s.skippedLabel
                 : typeof val === 'number'
-                  ? `${val}/5 — ${s.likert[val - 1]}`
+                  ? `${val}/5 — ${activeLikert[val - 1]}`
                   : lang === 'ar'
                     ? 'لم يُجب بعد'
                     : 'Not answered';
+            const childComment =
+              childMod && modQ
+                ? getChildQuestionLiveComment(childMod, q.id, val, lang) ??
+                  modQ.eduComment.skipped[lang]
+                : null;
+            if (childMod && modQ && childComment) {
+              return (
+                <div
+                  key={q.id}
+                  className="bg-[#fbf9f5] border border-[#e2ddd2] rounded-lg p-3 space-y-1.5 text-xs leading-6 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <div className="text-[13px] font-semibold text-[#1f3a3d] leading-snug">
+                      <span className="text-[#c8643c] tabular-nums me-1.5">
+                        {start + i + 1}.
+                      </span>
+                      {displayQuestionText}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-[10px] font-medium text-[#1b6b52] bg-[#eef5f1] border border-[#c9dfd3] rounded-full px-2 py-0.5">
+                        {modQ.situationTag[lang]}
+                      </span>
+                      <span className="text-[10.5px] font-medium text-[#1f3a3d] bg-white border border-[#e2ddd2] rounded px-2 py-0.5 tabular-nums">
+                        <span dir="ltr" className="bidi-ltr">{ansText}</span>
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-[#3e4c4e]">{childComment}</p>
+                </div>
+              );
+            }
             const insight = buildQuestionInsight(chapter, q, val, lang);
             return (
               <div
@@ -897,7 +1571,7 @@ export function BookPageRenderer({
                     <span className="text-bronze tabular-nums me-1.5">
                       {start + i + 1}.
                     </span>
-                    {q.text[lang]}
+                    {displayQuestionText}
                   </div>
                   <span className="text-[11px] font-medium text-lapis bg-card border border-rule rounded px-2 py-0.5 tabular-nums shrink-0">
                     <span dir="ltr" className="bidi-ltr">
@@ -938,10 +1612,85 @@ export function BookPageRenderer({
 
     case 'chapter-analysis': {
       if (!chapter || !chapterScore) break;
+      if (page.sliceIndex === 0 && isChild && childMod && childScore) {
+        body = (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-[#c9a35f]/45 bg-[#fbf9f5] p-4 space-y-2.5 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+              <div className="font-bold text-[#1f3a3d] text-sm">
+                {childMod.book.dialogueTitle[lang]}
+              </div>
+              <p className="text-xs leading-6 text-[#3e4c4e]">
+                {childMod.book.guidanceTalk[lang]}
+              </p>
+              <div className="space-y-2 pt-1">
+                {childMod.book.gentleDialogue.map((turn, idx) => (
+                  <div
+                    key={idx}
+                    className={`rounded-lg px-3 py-2 text-xs leading-6 border ${
+                      idx % 2 === 0
+                        ? 'bg-white border-[#e2ddd2] text-[#1f3a3d]'
+                        : 'bg-[#eef5f1] border-[#c9dfd3] text-[#1b6b52]'
+                    }`}
+                  >
+                    <strong>{turn.speaker[lang]}:</strong> {turn.line[lang]}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#d4e2e3] bg-[#f0f5f5] p-3.5 text-xs leading-6 text-[#1f3a3d] print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+              <strong>{childScore.evaluationHeadline[lang]}:</strong>{' '}
+              {childScore.evaluationBody[lang]}
+            </div>
+          </div>
+        );
+        break;
+      }
       if (page.sliceIndex === 0) {
         const dialogueParas = chapterDepth?.innerDialogue[chapterBand] ?? [];
         body = (
           <div className="space-y-4">
+            <div className="rounded-xl border border-lapis/25 bg-surface/80 p-4 space-y-2.5 print-avoid-break">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-lapis">
+                  {lang === 'ar'
+                    ? 'خلاصة التقييم النهائي ومستوى الفصل'
+                    : 'Final Evaluation & Overall Chapter Level'}
+                </div>
+                <span className="text-xs font-bold text-bronze tabular-nums">
+                  {chapterScore.overallScore !== null
+                    ? `${chapterScore.overallScore}% · ${getBandLabel(chapterBand, lang)}`
+                    : lang === 'ar'
+                      ? 'بانتظار إكمال الأسئلة'
+                      : 'Awaiting responses'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] leading-5">
+                <div className="bg-card border border-rule rounded-md px-3 py-2">
+                  <span className="text-sage font-semibold block">
+                    {lang === 'ar' ? 'أبرز نقطة قوة:' : 'Leading Strength:'}
+                  </span>
+                  <span className="text-ink">
+                    {chapterScore.dominantSubscale
+                      ? `${chapterScore.dominantSubscale.subscale.label[lang]} (${chapterScore.dominantSubscale.score}%)`
+                      : lang === 'ar'
+                        ? 'تظهر بعد إكمال الفصل'
+                        : 'Shown upon completion'}
+                  </span>
+                </div>
+                <div className="bg-card border border-rule rounded-md px-3 py-2">
+                  <span className="text-bronze font-semibold block">
+                    {lang === 'ar' ? 'أولوية الرعاية والنمو:' : 'Gentle Growth Focus:'}
+                  </span>
+                  <span className="text-ink">
+                    {chapterScore.growthSubscale
+                      ? `${chapterScore.growthSubscale.subscale.label[lang]} (${chapterScore.growthSubscale.score}%)`
+                      : lang === 'ar'
+                        ? 'تظهر بعد إكمال الفصل'
+                        : 'Shown upon completion'}
+                  </span>
+                </div>
+              </div>
+            </div>
             <SubscaleBars scores={chapterScore.subscaleScores} lang={lang} />
             <p className="text-xs text-ink-muted leading-relaxed">
               {lang === 'ar'
@@ -1229,8 +1978,38 @@ export function BookPageRenderer({
         );
         break;
       }
+      const accompanimentLetter =
+        chapter.sections?.accompanimentLetter?.[lang] ??
+        companionBundle?.shortLetters[0]?.body[lang] ??
+        SHORT_LETTERS[chapter.number]?.body[lang] ??
+        PILLAR_LETTERS[(chapter.number - 1) % PILLAR_LETTERS.length].body[lang];
+      const accompanimentGuidance =
+        chapter.sections?.accompanimentNote?.[lang] ?? chapter.supportMessage[lang];
       body = (
         <div className="space-y-4">
+          {mode === 0 && isChild && childPack && (
+            <div className="rounded-xl border border-[#1b6b52]/30 bg-[#eef5f2] px-4 py-3 text-xs leading-6 text-[#1f3a3d] print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+              <strong className="text-[#1b6b52] block mb-0.5">
+                {lang === 'ar'
+                  ? `بطاقة تشجيعية لك يا ${displayName}`
+                  : `Encouragement Card for ${displayName}`}
+              </strong>
+              <p>{childPack.cheerNote[lang]}</p>
+            </div>
+          )}
+          {mode === 0 && (
+            <div className="bg-surface border-s-4 border-lapis rounded-md p-3.5 space-y-1.5 text-xs leading-6 print-avoid-break">
+              <div className="font-semibold text-lapis">
+                {lang === 'ar'
+                  ? `توجيه إرشادي ورسالة مواكبة لك يا ${displayName}`
+                  : `Counseling Guidance & Companion Letter for ${displayName}`}
+              </div>
+              <p className="text-ink">{accompanimentGuidance}</p>
+              <p className="text-ink-muted pt-1 border-t border-rule/60">
+                {accompanimentLetter}
+              </p>
+            </div>
+          )}
           <div className="space-y-3">
             {chapter.subscales.map((sub) => (
               <div key={sub.id} className="border-b border-rule pb-2.5 space-y-1">
@@ -1366,11 +2145,55 @@ export function BookPageRenderer({
     case 'chapter-exercise': {
       if (!chapter) break;
       const sIdx = page.sliceIndex ?? 0;
+      if (sIdx < 2 && isChild && childMod) {
+        const cex = childMod.book.exercises[sIdx];
+        body = (
+          <div className="space-y-4 text-sm print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl border border-[#1b6b52]/35 bg-[#eef5f2] p-4">
+              <ChildIllustrationCard
+                illustrationKey={cex.illustrationKey}
+                lang={lang}
+                compact
+                className="w-full sm:w-40 shrink-0"
+              />
+              <div className="space-y-1 text-xs leading-6 text-[#1f3a3d]">
+                <div className="font-bold text-[#1b6b52] text-sm">{cex.title[lang]}</div>
+                <div className="text-[#c8643c] font-semibold">{cex.duration[lang]}</div>
+                <p>{cex.goal[lang]}</p>
+              </div>
+            </div>
+            <ol className="list-decimal list-inside space-y-2 text-xs leading-6 text-[#1f3a3d]">
+              {cex.steps.map((st, idx) => (
+                <li key={idx}>{st[lang]}</li>
+              ))}
+            </ol>
+            {renderNoteBlock(cex.id, cex.writePrompt[lang], 4)}
+          </div>
+        );
+        break;
+      }
       if (sIdx < 3) {
         const ex = chapter.exercises[sIdx];
         const pairedTool = chapterDepth?.dailyTools[sIdx % (chapterDepth.dailyTools.length || 1)];
         body = (
           <div className="space-y-4 text-sm">
+            {sIdx === 0 && isChild && childPack && (
+              <div className="rounded-xl border border-[#1b6b52]/35 bg-[#eef5f2] p-4 space-y-2 text-xs leading-6 text-[#1f3a3d] print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+                <div className="font-bold text-[#1b6b52]">
+                  {lang === 'ar'
+                    ? `مهمة ممتعة صغيرة: ${childPack.missionTitle.ar}`
+                    : `Fun Mini-Mission: ${childPack.missionTitle.en}`}
+                </div>
+                <ol className="list-decimal list-inside space-y-1">
+                  {childPack.missionSteps.map((step, mIdx) => (
+                    <li key={mIdx}>{step[lang]}</li>
+                  ))}
+                </ol>
+                <p className="text-[#c8643c] font-medium pt-1">
+                  {childPack.journalPrompt[lang]}
+                </p>
+              </div>
+            )}
             <div className="text-xs text-bronze">{ex.duration[lang]}</div>
             <p className="text-ink-muted leading-relaxed">{ex.purpose[lang]}</p>
             <ol className="list-decimal list-inside space-y-2 leading-relaxed text-ink">
@@ -1441,6 +2264,62 @@ export function BookPageRenderer({
 
     case 'chapter-guidance':
       if (!chapter) break;
+      if (isChild && childMod) {
+        body =
+          page.sliceIndex === 0 ? (
+            <div className="space-y-4 text-xs leading-6 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+              <div className="rounded-xl border border-[#c9dfd3] bg-[#eef5f1] p-4 space-y-2">
+                <div className="font-bold text-[#1b6b52] text-sm">
+                  {childMod.book.tipsTitle[lang]}
+                </div>
+                <ul className="list-disc list-inside space-y-1.5 text-[#1f3a3d]">
+                  {childMod.book.tips.map((tip, i) => (
+                    <li key={i}>{tip[lang]}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="space-y-2">
+                <div className="font-bold text-[#1f3a3d] text-xs">
+                  {lang === 'ar' ? 'جمل لطيفة سريعة للمواقف اليومية' : 'Quick Kind Scripts for Everyday Moments'}
+                </div>
+                {childMod.book.miniDialogues.map((m, i) => (
+                  <div key={i} className="rounded-lg bg-[#fbf9f5] border border-[#e2ddd2] p-3 space-y-1">
+                    <div className="font-semibold text-[#c8643c]">{m.situation[lang]}</div>
+                    {m.insteadOf[lang].trim() && (
+                      <div className="text-[#8e3b46]">
+                        {lang === 'ar' ? 'بدلاً من:' : 'Instead of:'} «{m.insteadOf[lang]}»
+                      </div>
+                    )}
+                    <div className="text-[#1b6b52] font-semibold">
+                      {lang === 'ar' ? 'جرّب قول:' : 'Try saying:'} «{m.trySaying[lang]}»
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4 text-xs leading-6 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+              <div className="rounded-xl border border-[#eadcc0] bg-[#fffaf0] p-4 space-y-1.5">
+                <div className="font-bold text-[#c8643c] text-sm">
+                  {lang === 'ar'
+                    ? `حكاية الفصل: ${childMod.book.story.title.ar}`
+                    : `Chapter Story: ${childMod.book.story.title.en}`}
+                </div>
+                <p className="text-[#1f3a3d]">{childMod.book.story.body[lang]}</p>
+                <p className="font-bold text-[#1b6b52]">{childMod.book.story.moral[lang]}</p>
+              </div>
+              <div className="rounded-xl border border-[#c9a35f]/45 bg-[#fbf9f5] p-4 space-y-1">
+                <div className="font-bold text-[#1f3a3d] text-xs">
+                  {lang === 'ar'
+                    ? `رسالة رفيق الرحلة لك يا ${displayName}`
+                    : `Companion Letter for ${displayName}`}
+                </div>
+                <p className="text-[#3e4c4e]">{childMod.book.companionLetter(displayName)[lang]}</p>
+              </div>
+            </div>
+          );
+        break;
+      }
       body =
         page.sliceIndex === 0 ? (
           <div className="space-y-4 text-sm leading-7">
@@ -1482,10 +2361,15 @@ export function BookPageRenderer({
                     )}
                   </div>
                 ))}
-                {companionBundle.essay && (
+                {companionBundle.essay ? (
                   <div className="bg-paper border-s-4 border-bronze rounded-md p-3 space-y-1">
                     <div className="font-semibold text-bronze">{companionBundle.essay.title[lang]}</div>
                     <p className="text-ink">{companionBundle.essay.body[lang]}</p>
+                  </div>
+                ) : (
+                  <div className="bg-paper border-s-4 border-bronze rounded-md p-3 space-y-1">
+                    <div className="font-semibold text-bronze">{SHORT_ESSAYS.artOfTrying.title[lang]}</div>
+                    <p className="text-ink">{SHORT_ESSAYS.artOfTrying.body[lang]}</p>
                   </div>
                 )}
                 {companionBundle.shortLetters.length > 0 && (
@@ -1503,6 +2387,37 @@ export function BookPageRenderer({
           </div>
         ) : (
           <div className="space-y-4">
+            {(() => {
+              const story = chapter.sections?.enrichmentStory;
+              const fallbackLit =
+                LITERARY_REFLECTIONS[
+                  (chapter.number - 1) % LITERARY_REFLECTIONS.length
+                ];
+              if (story) {
+                return (
+                  <div className="bg-paper border border-rule rounded-xl p-3.5 space-y-1.5 text-xs leading-6 print-avoid-break">
+                    <div className="font-semibold text-bronze">
+                      {lang === 'ar' ? `قصة وعبرة: ${story.title.ar}` : `Story & Lesson: ${story.title.en}`}
+                    </div>
+                    <p className="text-ink-muted">{story.body[lang]}</p>
+                    {story.lesson && <p className="text-sage font-medium">{story.lesson[lang]}</p>}
+                  </div>
+                );
+              }
+              if (fallbackLit) {
+                return (
+                  <div className="bg-paper border border-rule rounded-xl p-3.5 space-y-1.5 text-xs leading-6 print-avoid-break">
+                    <div className="font-semibold text-bronze">
+                      {lang === 'ar'
+                        ? `قصة وخاطرة تثقيفية: ${fallbackLit.title.ar}`
+                        : `Reflective Fable: ${fallbackLit.title.en}`}
+                    </div>
+                    <p className="text-ink-muted">{fallbackLit.body[lang]}</p>
+                  </div>
+                );
+              }
+              return null;
+            })()}
             {chapterDepth && (
               <div className="bg-surface border-s-4 border-lapis rounded-md p-3.5 space-y-1.5">
                 <div className="text-xs font-semibold text-lapis">
@@ -1553,12 +2468,34 @@ export function BookPageRenderer({
         );
       break;
 
-    case 'chapter-quotes':
+    case 'chapter-quotes': {
       if (!chapter) break;
+      if (isChild && childMod) {
+        body = (
+          <div className="space-y-4 py-4 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+            <div className="text-center font-editorial text-2xl font-bold text-[#1f3a3d]">
+              {lang === 'ar' ? 'أفكار مضيئة لقلبك الصغير' : 'Bright Thoughts for Your Heart'}
+            </div>
+            {childMod.book.motivationalThoughts.map((th, i) => (
+              <div
+                key={i}
+                className="rounded-xl border border-[#c9a35f]/45 bg-[#fbf9f5] p-4 text-center font-editorial text-lg leading-relaxed text-[#1f3a3d]"
+              >
+                «{th[lang]}»
+              </div>
+            ))}
+          </div>
+        );
+        break;
+      }
+      const safeReflections = getSafeLiteraryReflections(
+        chapter.id,
+        extendedScoring.safety_gate.triggered,
+      ).slice(0, 2);
       body = (
-        <div className="space-y-5 py-2">
+        <div className="space-y-4 py-2">
           {chapter.quotes.map((qt, i) => (
-            <blockquote key={i} className="border-y border-rule py-4 space-y-2 text-center">
+            <blockquote key={i} className="border-y border-rule py-3.5 space-y-1.5 text-center">
               <p className="font-editorial text-xl leading-relaxed text-ink">
                 {qt.text[lang]}
               </p>
@@ -1570,8 +2507,18 @@ export function BookPageRenderer({
               )}
             </blockquote>
           ))}
+          {safeReflections.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] leading-5 print-avoid-break">
+              {safeReflections.map((rf) => (
+                <div key={rf.id} className="bg-paper border-s-4 border-lapis/60 rounded-md p-3 space-y-0.5">
+                  <div className="font-semibold text-ink">{rf.title[lang]}</div>
+                  <p className="text-ink-muted">{rf.body[lang]}</p>
+                </div>
+              ))}
+            </div>
+          )}
           {companionBundle && (
-            <div className="bg-surface border border-bronze/30 rounded-xl px-5 py-3.5 text-center space-y-1 print-avoid-break">
+            <div className="bg-surface border border-bronze/30 rounded-xl px-5 py-3 text-center space-y-1 print-avoid-break">
               <div className="text-[11px] font-semibold text-bronze">
                 {lang === 'ar' ? 'خلاصة تأملية للفصل' : 'Chapter Reflection Anchor'}
               </div>
@@ -1583,6 +2530,7 @@ export function BookPageRenderer({
         </div>
       );
       break;
+    }
 
     case 'chapter-journal':
       if (!chapter) break;
@@ -1987,6 +2935,13 @@ export function BookPageRenderer({
       <div className="relative z-10 py-6 print:py-4 flex-1 flex flex-col justify-start space-y-5 min-w-0">
         {page.kind !== 'chapter-divider' && page.kind !== 'dedication' && (
           <div className="space-y-1 min-w-0">
+            {page.sectionOrder && page.sectionLabel && (
+              <div className="text-[11px] font-semibold text-bronze tabular-nums">
+                {lang === 'ar'
+                  ? `القسم ${page.sectionOrder} من 7 · ${page.sectionLabel.ar}`
+                  : `Section ${page.sectionOrder} of 7 · ${page.sectionLabel.en}`}
+              </div>
+            )}
             <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-ink break-words">
               {page.title[lang]}
             </h2>

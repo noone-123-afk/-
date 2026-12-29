@@ -20,14 +20,24 @@ import {
 } from 'lucide-react';
 import { BookPageRenderer } from './BookPageRenderer';
 import { CompactSixChapterBook } from './CompactSixChapterBook';
+import {
+  COHORT_MATRIX_VERSION,
+  formatDemographicsLabel,
+} from '../data/cohortMatrix';
 import type {
   BilingualText,
   BookPage,
+  ChapterCompletionSummary,
   ChapterDefinition,
   ChapterScore,
   Language,
   LikertValue,
+  UserDemographics,
 } from '../types/platform';
+import {
+  computeAllChaptersCompletion,
+  getChapterCompletionLabel,
+} from '../utils/chapterCompletion';
 import type { ScoringOutputJson } from '../utils/extendedScoring';
 import type { MergedProfileResult } from '../utils/mergeEngine';
 import type { SixChapterNumber, SixChapterPack } from '../utils/sixChapterBlueprint';
@@ -79,6 +89,9 @@ interface PdfPreviewModalProps {
   scores: Record<string, ChapterScore>;
   answers: Record<string, LikertValue>;
   notes: Record<string, string>;
+  chapterCompletion?: ChapterCompletionSummary;
+  demographics?: UserDemographics;
+  cohortMatrixVersion?: string;
   extendedScoring: ScoringOutputJson;
   mergedProfile: MergedProfileResult;
   sixChapterPack: SixChapterPack;
@@ -110,6 +123,9 @@ export function PdfPreviewModal({
   scores,
   answers,
   notes,
+  chapterCompletion,
+  demographics,
+  cohortMatrixVersion,
   extendedScoring,
   mergedProfile,
   sixChapterPack,
@@ -119,10 +135,25 @@ export function PdfPreviewModal({
   const [fullPage, setFullPage] = useState(initialFullPage);
   const [zoom, setZoom] = useState<ZoomLevel>(100);
   const [editPanelOpen, setEditPanelOpen] = useState(false);
+  const [highlightIncomplete, setHighlightIncomplete] = useState(false);
   const [scaledHeight, setScaledHeight] = useState<number | null>(null);
   const sheetMeasureRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const confirmButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  const activeMatrixVersion =
+    cohortMatrixVersion ??
+    demographics?.cohortMatrixVersion ??
+    extendedScoring.meta.cohort_matrix_version ??
+    COHORT_MATRIX_VERSION;
+  const activeDemographics = demographics ?? extendedScoring.meta.demographics;
+
+  const completionSummary = useMemo(
+    () =>
+      chapterCompletion ??
+      computeAllChaptersCompletion(chapters, answers, activeDemographics),
+    [chapterCompletion, chapters, answers, activeDemographics],
+  );
 
   const isOpen = action !== null;
   const isRtl = lang === 'ar';
@@ -237,6 +268,12 @@ export function PdfPreviewModal({
   if (!action) return null;
 
   const currentFullPageObj = pages[currentSheetNum - 1] ?? pages[0];
+  const currentChapterCompletion =
+    isFull && currentFullPageObj?.chapterId
+      ? completionSummary.byChapterId[currentFullPageObj.chapterId] ?? null
+      : null;
+  const incompleteChaptersCount =
+    completionSummary.inProgressCount + completionSummary.introOnlyCount;
   const baseWidthPx = isResend ? 612 : 794;
   const scaleFactor = zoom / 100;
   const bookRefId = sixChapterPack.final_ledger.book_id;
@@ -392,6 +429,14 @@ export function PdfPreviewModal({
               <>
                 <span aria-hidden="true">·</span>
                 <span>{bookRefId}</span>
+                {activeDemographics && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {formatDemographicsLabel(activeDemographics, lang)} ({activeMatrixVersion})
+                    </span>
+                  </>
+                )}
                 <span aria-hidden="true">·</span>
                 <span>
                   {lang === 'ar'
@@ -527,18 +572,41 @@ export function PdfPreviewModal({
                     const start = 11 + (ch.number - 1) * 20;
                     const active =
                       currentSheetNum >= start && currentSheetNum <= start + 19;
+                    const info = completionSummary.byChapterId[ch.id];
+                    const status = info?.status ?? 'intro_only';
+                    const isIncomplete = status !== 'completed';
+                    const dotColor =
+                      status === 'completed'
+                        ? 'bg-sage'
+                        : status === 'in_progress'
+                          ? 'bg-bronze'
+                          : 'bg-ink-subtle/60';
+                    const tooltip = info
+                      ? `${ch.title[lang]} — ${getChapterCompletionLabel(status, lang)} (${info.reviewedCount}/${info.totalQuestions})`
+                      : ch.title[lang];
                     return (
                       <button
                         key={ch.id}
                         type="button"
+                        title={tooltip}
                         onClick={() => setFullPage(start)}
-                        className={`px-2 py-1 text-[11px] font-medium rounded border tabular-nums cursor-pointer ${
+                        className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded border tabular-nums cursor-pointer transition-opacity ${
                           active
                             ? 'bg-lapis text-white border-lapis'
-                            : 'bg-card border-rule text-ink-muted hover:text-ink'
+                            : isIncomplete && highlightIncomplete
+                              ? 'bg-bronze-soft border-bronze/50 text-ink'
+                              : highlightIncomplete && !isIncomplete
+                                ? 'bg-card border-rule text-ink-muted opacity-45 hover:opacity-100'
+                                : 'bg-card border-rule text-ink-muted hover:text-ink'
                         }`}
                       >
-                        {lang === 'ar' ? `ف${ch.number}` : `Ch${ch.number}`}
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                            active ? 'bg-white' : dotColor
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span>{lang === 'ar' ? `ف${ch.number}` : `Ch${ch.number}`}</span>
                       </button>
                     );
                   })}
@@ -580,6 +648,76 @@ export function PdfPreviewModal({
                 <NextIcon className="w-3.5 h-3.5" />
               </button>
             </div>
+          </div>
+
+          {/* Completion Summary & Highlight Strip (does not alter printed pages) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-rule/70 text-[11px] tabular-nums">
+            <div className="flex flex-wrap items-center gap-2 text-ink-muted">
+              <span className="inline-flex items-center gap-1 text-sage font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-sage" aria-hidden="true" />
+                {lang === 'ar'
+                  ? `مكتمل: ${completionSummary.completedCount}/${completionSummary.totalChapters}`
+                  : `Completed: ${completionSummary.completedCount}/${completionSummary.totalChapters}`}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 text-bronze font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-bronze" aria-hidden="true" />
+                {lang === 'ar'
+                  ? `قيد الإجابة: ${completionSummary.inProgressCount}`
+                  : `In Progress: ${completionSummary.inProgressCount}`}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 text-ink-muted font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-ink-subtle/60" aria-hidden="true" />
+                {lang === 'ar'
+                  ? `قراءة تمهيدية: ${completionSummary.introOnlyCount}`
+                  : `Intro Reading: ${completionSummary.introOnlyCount}`}
+              </span>
+              {extendedScoring.validitySummary?.readingAlert.triggered && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={() => (isFull ? setFullPage(4) : setCompactPage(2))}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#fbf4e6] border border-amber-600/35 text-[#7a5211] font-medium hover:bg-[#f7ebd0] cursor-pointer"
+                    title={extendedScoring.validitySummary.readingAlert.message[lang]}
+                  >
+                    <ShieldAlert className="w-3 h-3 shrink-0" />
+                    <span>
+                      {lang === 'ar'
+                        ? `تنبيه القراءة (${isFull ? 'ص 4' : 'ص 2'})`
+                        : `Reading Alert (${isFull ? 'p. 4' : 'p. 2'})`}
+                    </span>
+                  </button>
+                </>
+              )}
+              {incompleteChaptersCount > 0 && (
+                <span className="text-ink-subtle">
+                  {lang === 'ar'
+                    ? '— الفصول غير المكتملة تُصدَّر كقراءة تمهيدية'
+                    : '— Incomplete chapters export as intro reading'}
+                </span>
+              )}
+            </div>
+            {isFull && incompleteChaptersCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setHighlightIncomplete((prev) => !prev)}
+                className={`px-2 py-0.5 rounded border text-[10.5px] font-medium cursor-pointer transition-colors ${
+                  highlightIncomplete
+                    ? 'bg-bronze-soft border-bronze/50 text-bronze'
+                    : 'bg-card border-rule text-ink-muted hover:text-ink'
+                }`}
+              >
+                {highlightIncomplete
+                  ? lang === 'ar'
+                    ? 'إظهار الكل بنفس الوضوح'
+                    : 'Clear Highlight'
+                  : lang === 'ar'
+                    ? `تمييز غير المكتملة (${incompleteChaptersCount})`
+                    : `Highlight Incomplete (${incompleteChaptersCount})`}
+              </button>
+            )}
           </div>
 
           {isFull && (
@@ -881,7 +1019,7 @@ export function PdfPreviewModal({
                 </div>
               </div>
             ) : isCompactLike ? (
-              <div className="bg-white book-sheet rounded-sm overflow-hidden">
+              <div className="bg-white book-sheet rounded-sm overflow-hidden [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
                 <CompactSixChapterBook
                   lang={reviewLang}
                   fullName={fullName}
@@ -891,24 +1029,49 @@ export function PdfPreviewModal({
                   pack={sixChapterPack}
                   mode="preview"
                   activePage={currentSheetNum}
+                  demographics={activeDemographics}
+                  answers={answers}
                 />
               </div>
             ) : (
-              <div className="bg-white border border-rule-strong book-sheet rounded-sm overflow-hidden">
-                <BookPageRenderer
-                  page={currentFullPageObj}
-                  lang={reviewLang}
-                  fullName={fullName}
-                  bookPhrase={bookPhrase}
-                  bookStartDate={bookStartDate}
-                  chapters={chapters}
-                  scores={scores}
-                  answers={answers}
-                  notes={notes}
-                  precomputedExtended={extendedScoring}
-                  precomputedMerged={mergedProfile}
-                  precomputedSixPack={sixChapterPack}
-                />
+              <div className="space-y-3">
+                {currentChapterCompletion &&
+                  currentChapterCompletion.status !== 'completed' && (
+                    <div className="rounded-md border border-bronze/40 bg-bronze-soft px-3.5 py-2 text-[11px] leading-relaxed text-ink flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-bronze">
+                        {lang === 'ar'
+                          ? `تنبيه الفصل: ${getChapterCompletionLabel(currentChapterCompletion.status, 'ar')} (${currentChapterCompletion.reviewedCount}/${currentChapterCompletion.totalQuestions})`
+                          : `Chapter Status: ${getChapterCompletionLabel(currentChapterCompletion.status, 'en')} (${currentChapterCompletion.reviewedCount}/${currentChapterCompletion.totalQuestions})`}
+                      </span>
+                      <span className="text-ink-muted">
+                        {currentChapterCompletion.status === 'intro_only'
+                          ? lang === 'ar'
+                            ? 'يُصدَّر هذا الفصل بصيغة قراءة تمهيدية فقط.'
+                            : 'Exports as introductory reading only.'
+                          : lang === 'ar'
+                            ? 'يحتوي على إجابات جزئية محفوظة فقط.'
+                            : 'Contains partial recorded responses only.'}
+                      </span>
+                    </div>
+                  )}
+                <div className="bg-white border border-rule-strong book-sheet rounded-sm overflow-hidden">
+                  <BookPageRenderer
+                    page={currentFullPageObj}
+                    lang={reviewLang}
+                    fullName={fullName}
+                    bookPhrase={bookPhrase}
+                    bookStartDate={bookStartDate}
+                    chapters={chapters}
+                    scores={scores}
+                    answers={answers}
+                    notes={notes}
+                    precomputedExtended={extendedScoring}
+                    precomputedMerged={mergedProfile}
+                    precomputedSixPack={sixChapterPack}
+                    demographics={activeDemographics}
+                    cohortMatrixVersion={activeMatrixVersion}
+                  />
+                </div>
               </div>
             )}
           </div>

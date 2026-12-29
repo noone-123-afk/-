@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Language, LikertValue } from '../types/platform.ts';
+import type { Language, LikertValue, UserDemographics } from '../types/platform.ts';
+import type { StoredChapter0Validity } from './validation.ts';
 
 export interface StoredOwnerOrder {
   orderRef: string;
@@ -13,6 +14,9 @@ export interface StoredOwnerOrder {
   deliveryMethod: 'whatsapp' | 'email';
   contactInfo: string;
   bookStartDate: string;
+  demographics?: UserDemographics;
+  cohortMatrixVersion?: string;
+  chapter0Validity?: StoredChapter0Validity;
   answers: Record<string, LikertValue>;
   notes: Record<string, string>;
   answeredCount: number;

@@ -84,7 +84,7 @@ export function Header({ lang, activeView, onNavigate, onToggleLang }: HeaderPro
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
-            onClick={() => handleSelect('assessments')}
+            onClick={() => handleSelect('demographics')}
             className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-lapis hover:bg-lapis-hover rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {s.primaryCta}
@@ -126,7 +126,7 @@ export function Header({ lang, activeView, onNavigate, onToggleLang }: HeaderPro
             </button>
             <button
               type="button"
-              onClick={() => handleSelect('assessments')}
+              onClick={() => handleSelect('demographics')}
               className="flex-1 py-2.5 px-4 text-sm font-medium text-white bg-lapis rounded-md cursor-pointer"
             >
               {s.primaryCta}

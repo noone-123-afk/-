@@ -2,20 +2,31 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { AssessmentsView } from './components/AssessmentsView';
 import { BookView } from './components/BookView';
+import {
+  DemographicsGateView,
+  type DemographicsSaveMode,
+} from './components/DemographicsGateView';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { OwnerView } from './components/OwnerView';
 import { TimelineView } from './components/TimelineView';
 import { ALL_ASSESSMENT_CHAPTERS, ALL_CHAPTERS } from './data/chapters';
+import {
+  COHORT_MATRIX_VERSION,
+  findIncompatibleAnswers,
+  sanitizeDemographics,
+} from './data/cohortMatrix';
 import type {
   BilingualText,
   ChapterScore,
   LikertValue,
+  UserDemographics,
   UserState,
   ViewRoute,
 } from './types/platform';
 import { build200PageBook } from './utils/bookBuilder';
+import { computeAllChaptersCompletion } from './utils/chapterCompletion';
 import { computeExtendedScoring } from './utils/extendedScoring';
 import { scoreChapter, suggestBookPhrase } from './utils/scoring';
 
@@ -55,6 +66,7 @@ function loadInitialState(): UserState {
           parsed.deliveryMethod === 'email' ? 'email' : 'whatsapp',
         contactInfo:
           typeof parsed.contactInfo === 'string' ? parsed.contactInfo.slice(0, 140) : '',
+        demographics: sanitizeDemographics(parsed.demographics),
         answers: safeAnswers,
         notes: safeNotes,
         completedChapters: Array.isArray(parsed.completedChapters)
@@ -82,7 +94,14 @@ function loadInitialState(): UserState {
   };
 }
 
-const VALID_VIEWS: ViewRoute[] = ['home', 'assessments', 'journey', 'book', 'owner'];
+const VALID_VIEWS: ViewRoute[] = [
+  'home',
+  'demographics',
+  'assessments',
+  'journey',
+  'book',
+  'owner',
+];
 
 function readInitialView(): ViewRoute {
   const raw = window.location.hash.replace(/^#/, '').trim();
@@ -126,24 +145,54 @@ export default function App() {
     }
   }, [state]);
 
+  const cohortMatrixVersion =
+    state.demographics?.cohortMatrixVersion ?? COHORT_MATRIX_VERSION;
+
   const scores = useMemo<Record<string, ChapterScore>>(() => {
     const map: Record<string, ChapterScore> = {};
     for (const ch of ALL_ASSESSMENT_CHAPTERS) {
-      map[ch.id] = scoreChapter(ch, state.answers);
+      map[ch.id] = scoreChapter(ch, state.answers, state.demographics);
     }
     return map;
-  }, [state.answers]);
+  }, [state.answers, state.demographics]);
 
   const suggestedPhrase = useMemo<BilingualText>(
     () => suggestBookPhrase(ALL_CHAPTERS, scores),
     [scores],
   );
 
-  const effectivePhrase: BilingualText = state.customPhrase.trim()
-    ? { ar: state.customPhrase.trim(), en: state.customPhrase.trim() }
-    : suggestedPhrase;
+  const chapter0ReadingAlert = useMemo(
+    () => computeExtendedScoring(state.answers, state.notes, state.demographics).readingAlert?.triggered ?? false,
+    [state.answers, state.notes, state.demographics],
+  );
 
-  const bookPages = useMemo(() => build200PageBook(ALL_CHAPTERS), []);
+  const bookPages = useMemo(
+    () =>
+      build200PageBook(ALL_CHAPTERS, state.demographics, {
+        readingAlertActive: chapter0ReadingAlert,
+      }),
+    [state.demographics, chapter0ReadingAlert],
+  );
+
+  const allChaptersCompletion = useMemo(
+    () =>
+      computeAllChaptersCompletion(
+        ALL_ASSESSMENT_CHAPTERS,
+        state.answers,
+        state.demographics,
+      ),
+    [state.answers, state.demographics],
+  );
+
+  const bookChaptersCompletion = useMemo(
+    () =>
+      computeAllChaptersCompletion(
+        ALL_CHAPTERS,
+        state.answers,
+        state.demographics,
+      ),
+    [state.answers, state.demographics],
+  );
 
   const handleNavigate = (view: ViewRoute) => {
     setActiveView(view);
@@ -189,10 +238,57 @@ export default function App() {
     }));
   };
 
+  const handleSaveDemographics = (
+    demographics: UserDemographics,
+    mode: DemographicsSaveMode,
+  ) => {
+    setState((prev) => {
+      let nextAnswers = prev.answers;
+      let nextNotes = prev.notes;
+      let nextCompleted = prev.completedChapters;
+
+      if (mode === 'reset_all') {
+        nextAnswers = {};
+        nextNotes = {};
+        nextCompleted = [];
+      } else if (mode === 'prune_incompatible') {
+        const { incompatibleQuestionIds, restrictedChapterIds } =
+          findIncompatibleAnswers(
+            prev.answers,
+            ALL_ASSESSMENT_CHAPTERS,
+            demographics.ageCohort,
+          );
+        if (incompatibleQuestionIds.length > 0) {
+          nextAnswers = { ...prev.answers };
+          for (const qId of incompatibleQuestionIds) {
+            delete nextAnswers[qId];
+          }
+        }
+        if (restrictedChapterIds.length > 0) {
+          nextCompleted = prev.completedChapters.filter(
+            (id) => !restrictedChapterIds.includes(id),
+          );
+        }
+      }
+
+      return {
+        ...prev,
+        demographics,
+        answers: nextAnswers,
+        notes: nextNotes,
+        completedChapters: nextCompleted,
+      };
+    });
+    setSelectedChapterId(null);
+    handleNavigate('assessments');
+  };
+
   const handleExportComparison = () => {
-    const scoring = computeExtendedScoring(state.answers);
+    const scoring = computeExtendedScoring(state.answers, state.notes, state.demographics);
     const snapshot = {
       schema_version: '1.0.0',
+      cohort_matrix_version: cohortMatrixVersion,
+      ...(state.demographics ? { demographics: state.demographics } : {}),
       exported_at: todayIso(),
       privacy_mode: 'scores_only_no_sensitive_text',
       legacy_chapter_scores: Object.fromEntries(
@@ -265,14 +361,19 @@ export default function App() {
 
       <main className="relative z-10 flex-1">
         {activeView === 'home' && (
-          <HomeView
+          <HomeView lang={state.language} onNavigate={handleNavigate} />
+        )}
+
+        {activeView === 'demographics' && (
+          <DemographicsGateView
             lang={state.language}
-            chapters={ALL_CHAPTERS}
-            scores={scores}
-            fullName={state.fullName}
-            bookPhrase={effectivePhrase}
-            onOpenChapter={handleOpenChapter}
-            onNavigate={handleNavigate}
+            chapters={ALL_ASSESSMENT_CHAPTERS}
+            answers={state.answers}
+            initialDemographics={state.demographics}
+            onSave={handleSaveDemographics}
+            onBack={() =>
+              handleNavigate(state.demographics?.confirmedAt ? 'assessments' : 'home')
+            }
           />
         )}
 
@@ -283,6 +384,10 @@ export default function App() {
             scores={scores}
             answers={state.answers}
             notes={state.notes}
+            demographics={state.demographics}
+            cohortMatrixVersion={cohortMatrixVersion}
+            onEditDemographics={() => handleNavigate('demographics')}
+            chapterCompletion={allChaptersCompletion}
             selectedChapterId={selectedChapterId}
             onSelectChapter={setSelectedChapterId}
             onAnswer={handleAnswer}
@@ -314,6 +419,10 @@ export default function App() {
             scores={scores}
             answers={state.answers}
             notes={state.notes}
+            demographics={state.demographics}
+            cohortMatrixVersion={cohortMatrixVersion}
+            onEditDemographics={() => handleNavigate('demographics')}
+            chapterCompletion={bookChaptersCompletion}
             fullName={state.fullName}
             customPhrase={state.customPhrase}
             suggestedPhrase={suggestedPhrase}
@@ -322,6 +431,7 @@ export default function App() {
             bookStartDate={state.bookStartDate}
             currentPageNumber={bookPage}
             onChangePage={setBookPage}
+            onOpenChapterTest={handleOpenChapter}
             onUpdateName={(fullName) => setState((prev) => ({ ...prev, fullName }))}
             onUpdatePhrase={(customPhrase) =>
               setState((prev) => ({ ...prev, customPhrase }))
@@ -339,7 +449,9 @@ export default function App() {
         )}
       </main>
 
-      <Footer lang={state.language} onNavigate={handleNavigate} />
+      {activeView !== 'home' && (
+        <Footer lang={state.language} onNavigate={handleNavigate} />
+      )}
 
       {showScrollTop && (
         <button

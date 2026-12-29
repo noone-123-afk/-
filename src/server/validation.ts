@@ -1,3 +1,9 @@
+import {
+  COHORT_MATRIX_VERSION,
+  sanitizeDemographics,
+} from '../data/cohortMatrix.ts';
+import type { UserDemographics } from '../types/platform.ts';
+
 export const ALLOWED_ORIGIN = 'https://noone-123-afk.github.io';
 export const EXPECTED_TURNSTILE_HOSTNAME = 'noone-123-afk.github.io';
 export const RECIPIENT_EMAIL = 'one497303@gmail.com';
@@ -18,6 +24,20 @@ const REQUEST_ID_REGEX = /^[A-Za-z0-9._:-]+$/;
 const LANGUAGE_TAG_REGEX = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/;
 const CONTROL_CHARS_REGEX = /[\u0000-\u001F\u007F]/;
 
+export interface StoredChapter0Validity {
+  schemaKey: 'chapter_0';
+  status: 'incomplete' | 'valid' | 'valid_with_caveat' | 'high_idealization';
+  surfaceHonestyScore: number | null;
+  internalConsistencyScore: number | null;
+  defensivePerfectionismScore: number | null;
+  consistencyIndex: number | null;
+  contradictionCount: number;
+  pairsChecked: number;
+  readingAlertTriggered: boolean;
+  readingAlertSeverity: 'none' | 'gentle' | 'elevated';
+  readingAlertReasons: string[];
+}
+
 export interface ValidatedBookRequest {
   consent: true;
   turnstileToken: string;
@@ -26,6 +46,128 @@ export interface ValidatedBookRequest {
   name: string;
   requestId: string;
   language: string;
+  demographics?: UserDemographics;
+  cohortMatrixVersion?: string;
+  chapter0Validity?: StoredChapter0Validity;
+}
+
+export function validateOptionalDemographics(
+  raw: unknown,
+  explicitMatrixVersion?: unknown,
+): { demographics?: UserDemographics; cohortMatrixVersion?: string } {
+  const demographics = sanitizeDemographics(raw);
+  const rawVersion =
+    typeof explicitMatrixVersion === 'string' &&
+    /^[A-Za-z0-9._-]{1,32}$/.test(explicitMatrixVersion.trim())
+      ? explicitMatrixVersion.trim()
+      : undefined;
+  const cohortMatrixVersion =
+    rawVersion ?? demographics?.cohortMatrixVersion ?? undefined;
+  if (demographics && cohortMatrixVersion) {
+    return {
+      demographics: { ...demographics, cohortMatrixVersion },
+      cohortMatrixVersion,
+    };
+  }
+  if (cohortMatrixVersion) {
+    return { cohortMatrixVersion };
+  }
+  return {};
+}
+
+export function resolveCohortMatrixVersion(raw?: string): string {
+  if (raw && /^[A-Za-z0-9._-]{1,32}$/.test(raw.trim())) {
+    return raw.trim();
+  }
+  return COHORT_MATRIX_VERSION;
+}
+
+const VALID_CHAPTER0_STATUSES = new Set<StoredChapter0Validity['status']>([
+  'incomplete',
+  'valid',
+  'valid_with_caveat',
+  'high_idealization',
+]);
+
+const VALID_ALERT_SEVERITIES = new Set<StoredChapter0Validity['readingAlertSeverity']>([
+  'none',
+  'gentle',
+  'elevated',
+]);
+
+function sanitizeOptionalScore100(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+export function validateOptionalChapter0Validity(
+  raw: unknown,
+): StoredChapter0Validity | undefined {
+  if (!isPlainObject(raw)) return undefined;
+  const rawStatus =
+    typeof raw.status === 'string' &&
+    VALID_CHAPTER0_STATUSES.has(raw.status as StoredChapter0Validity['status'])
+      ? (raw.status as StoredChapter0Validity['status'])
+      : undefined;
+  if (!rawStatus) return undefined;
+
+  const alertObj = isPlainObject(raw.readingAlert) ? raw.readingAlert : null;
+  const rawTriggered =
+    typeof raw.readingAlertTriggered === 'boolean'
+      ? raw.readingAlertTriggered
+      : typeof alertObj?.triggered === 'boolean'
+        ? alertObj.triggered
+        : false;
+  const candidateSeverity =
+    typeof raw.readingAlertSeverity === 'string'
+      ? raw.readingAlertSeverity
+      : typeof alertObj?.severity === 'string'
+        ? alertObj.severity
+        : rawTriggered
+          ? 'gentle'
+          : 'none';
+  const readingAlertSeverity: StoredChapter0Validity['readingAlertSeverity'] =
+    VALID_ALERT_SEVERITIES.has(
+      candidateSeverity as StoredChapter0Validity['readingAlertSeverity'],
+    )
+      ? (candidateSeverity as StoredChapter0Validity['readingAlertSeverity'])
+      : rawTriggered
+        ? 'gentle'
+        : 'none';
+
+  const rawReasons = Array.isArray(raw.readingAlertReasons)
+    ? raw.readingAlertReasons
+    : Array.isArray(alertObj?.reasons)
+      ? alertObj.reasons
+      : [];
+  const readingAlertReasons = rawReasons
+    .filter((r): r is string => typeof r === 'string' && r.trim().length > 0)
+    .map((r) => sanitizeHeaderText(r).slice(0, 64))
+    .slice(0, 10);
+
+  const contradictionCount =
+    typeof raw.contradictionCount === 'number' && Number.isFinite(raw.contradictionCount)
+      ? Math.max(0, Math.min(50, Math.round(raw.contradictionCount)))
+      : 0;
+  const pairsChecked =
+    typeof raw.pairsChecked === 'number' && Number.isFinite(raw.pairsChecked)
+      ? Math.max(0, Math.min(50, Math.round(raw.pairsChecked)))
+      : 0;
+
+  return {
+    schemaKey: 'chapter_0',
+    status: rawStatus,
+    surfaceHonestyScore: sanitizeOptionalScore100(raw.surfaceHonestyScore),
+    internalConsistencyScore: sanitizeOptionalScore100(raw.internalConsistencyScore),
+    defensivePerfectionismScore: sanitizeOptionalScore100(raw.defensivePerfectionismScore),
+    consistencyIndex: sanitizeOptionalScore100(raw.consistencyIndex),
+    contradictionCount,
+    pairsChecked,
+    readingAlertTriggered: rawTriggered,
+    readingAlertSeverity,
+    readingAlertReasons,
+  };
 }
 
 export type ValidationResult =
@@ -214,6 +356,12 @@ export function validateSendBookPayload(
     return { ok: false, status: 400, error: 'Attachment must be a valid PDF.' };
   }
 
+  const optionalMeta = validateOptionalDemographics(
+    body.demographics,
+    body.cohortMatrixVersion,
+  );
+  const chapter0Validity = validateOptionalChapter0Validity(body.chapter0Validity);
+
   return {
     ok: true,
     data: {
@@ -224,6 +372,8 @@ export function validateSendBookPayload(
       name,
       requestId,
       language,
+      ...optionalMeta,
+      ...(chapter0Validity ? { chapter0Validity } : {}),
     },
   };
 }

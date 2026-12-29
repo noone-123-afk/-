@@ -12,12 +12,19 @@ import {
   MessageCircle,
   RefreshCw,
   Send,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
 import { BookPageRenderer } from './BookPageRenderer';
+import { ChildIllustrationCard } from './ChildIllustrationCard';
 import { ParadoxTeaserCard } from './ParadoxTeaserCard';
+import { CHILD_GUARDIAN_NOTE } from '../data/childEdition';
+import {
+  COHORT_MATRIX_VERSION,
+  formatDemographicsLabel,
+} from '../data/cohortMatrix';
 import { t } from '../data/uiStrings';
 import {
   BOOK_PHRASE_BANK,
@@ -29,16 +36,23 @@ import {
   validateCoverName,
   type PhraseTone,
 } from '../utils/coverPersonalization';
+import {
+  computeAllChaptersCompletion,
+  getChapterCompletionActionLabel,
+  getChapterCompletionLabel,
+} from '../utils/chapterCompletion';
 import { computeExtendedScoring } from '../utils/extendedScoring';
 import { deriveBookOrderId } from '../utils/mergeEngine';
 import { buildOwnerOrderLink, encodeOrderLinkCode } from '../utils/orderLinkCodec';
 import type {
   BilingualText,
   BookPage,
+  ChapterCompletionSummary,
   ChapterDefinition,
   ChapterScore,
   Language,
   LikertValue,
+  UserDemographics,
 } from '../types/platform';
 
 const OWNER_WHATSAPP_NUMBER = '962770795947';
@@ -51,6 +65,10 @@ interface BookViewProps {
   scores: Record<string, ChapterScore>;
   answers: Record<string, LikertValue>;
   notes: Record<string, string>;
+  demographics?: UserDemographics;
+  cohortMatrixVersion?: string;
+  onEditDemographics?: () => void;
+  chapterCompletion?: ChapterCompletionSummary;
   fullName: string;
   customPhrase: string;
   suggestedPhrase: BilingualText;
@@ -59,6 +77,7 @@ interface BookViewProps {
   bookStartDate: string;
   currentPageNumber: number;
   onChangePage: (pageNumber: number) => void;
+  onOpenChapterTest?: (chapterId: string) => void;
   onUpdateName: (name: string) => void;
   onUpdatePhrase: (phrase: string) => void;
   onUpdateDeliveryMethod: (method: 'whatsapp' | 'email') => void;
@@ -89,6 +108,10 @@ export function BookView({
   scores,
   answers,
   notes,
+  demographics,
+  cohortMatrixVersion,
+  onEditDemographics,
+  chapterCompletion,
   fullName,
   customPhrase,
   suggestedPhrase,
@@ -97,6 +120,7 @@ export function BookView({
   bookStartDate,
   currentPageNumber,
   onChangePage,
+  onOpenChapterTest,
   onUpdateName,
   onUpdatePhrase,
   onUpdateDeliveryMethod,
@@ -113,6 +137,7 @@ export function BookView({
   const [showPhrasePicker, setShowPhrasePicker] = useState(false);
   const [phraseFilter, setPhraseFilter] = useState<'recommended' | PhraseTone | 'all'>('recommended');
   const [phraseBatchIdx, setPhraseBatchIdx] = useState(0);
+  const [sidebarFilter, setSidebarFilter] = useState<'all' | 'incomplete'>('all');
   const [orderSubmitting, setOrderSubmitting] = useState(false);
   const [orderSubmitResult, setOrderSubmitResult] = useState<{
     ok: boolean;
@@ -132,13 +157,21 @@ export function BookView({
   const currentPage = pages[clampedPageNum - 1] ?? pages[0];
   const unlockedForPreview = isPreviewPage(currentPage);
 
-  // Stable order code derived from start date & completed count
-  const completedCount = chapters.filter(
-    (ch) => (scores[ch.id]?.completionPercent ?? 0) > 0,
-  ).length;
+  const activeMatrixVersion =
+    cohortMatrixVersion ?? demographics?.cohortMatrixVersion ?? COHORT_MATRIX_VERSION;
+  const completionSummary = useMemo(
+    () =>
+      chapterCompletion ??
+      computeAllChaptersCompletion(chapters, answers, demographics),
+    [chapterCompletion, chapters, answers, demographics],
+  );
+  const completedCount = completionSummary.completedCount;
+  const currentChapterCompletion = currentPage.chapterId
+    ? completionSummary.byChapterId[currentPage.chapterId] ?? null
+    : null;
   const extendedScoring = useMemo(
-    () => computeExtendedScoring(answers, notes),
-    [answers, notes],
+    () => computeExtendedScoring(answers, notes, demographics),
+    [answers, notes, demographics],
   );
   const answeredTotal = useMemo(() => {
     const keys = Object.keys(answers);
@@ -339,6 +372,11 @@ export function BookView({
           deliveryMethod,
           contactInfo: contactInfo.trim(),
           bookStartDate,
+          ...(demographics ? { demographics } : {}),
+          cohortMatrixVersion: activeMatrixVersion,
+          ...(extendedScoring.validitySummary
+            ? { chapter0Validity: extendedScoring.validitySummary }
+            : {}),
           answers,
           notes,
         }),
@@ -650,57 +688,290 @@ export function BookView({
         </div>
       </div>
 
-      {/* Main 200-Page Preview Reader */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <aside className="lg:col-span-3 bg-card border border-rule rounded-xl p-4 space-y-1 max-h-[640px] overflow-y-auto">
-          <button
-            type="button"
-            onClick={() => onChangePage(1)}
-            className={`w-full text-start px-3 py-2 rounded-md text-xs transition-colors flex justify-between cursor-pointer ${
-              clampedPageNum <= 10
-                ? 'bg-lapis-soft text-lapis font-semibold'
-                : 'text-ink-muted hover:bg-surface'
+      {/* Chapter Completion & Reference Norm Strip (synced with Page 2 & PDF Preview) */}
+      <div className="bg-card border border-rule rounded-xl p-4 sm:p-5 flex flex-col gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs tabular-nums">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sage-soft border border-sage/30 text-sage font-medium">
+              <span className="w-2 h-2 rounded-full bg-sage" aria-hidden="true" />
+              {lang === 'ar'
+                ? `مكتمل: ${completionSummary.completedCount} / ${completionSummary.totalChapters}`
+                : `Completed: ${completionSummary.completedCount} / ${completionSummary.totalChapters}`}
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-bronze-soft border border-bronze/35 text-bronze font-medium">
+              <span className="w-2 h-2 rounded-full bg-bronze" aria-hidden="true" />
+              {lang === 'ar'
+                ? `قيد الإجابة: ${completionSummary.inProgressCount}`
+                : `In Progress: ${completionSummary.inProgressCount}`}
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-rule text-ink-muted font-medium">
+              <span className="w-2 h-2 rounded-full bg-ink-subtle/60" aria-hidden="true" />
+              {lang === 'ar'
+                ? `قراءة تمهيدية: ${completionSummary.introOnlyCount}`
+                : `Intro Reading: ${completionSummary.introOnlyCount}`}
+            </span>
+          </div>
+          <p className="text-xs text-ink-muted leading-relaxed lg:max-w-md">
+            {completionSummary.introOnlyCount > 0 || completionSummary.inProgressCount > 0
+              ? lang === 'ar'
+                ? 'الفصول غير المكتملة ستُعرَض في الكتاب والـ PDF بصيغة «قراءة تمهيدية» أو بنتائج جزئية حتى تُستكمَل اختباراتها.'
+                : 'Incomplete chapters appear in this book & PDF as introductory reading or partial results until completed.'
+              : lang === 'ar'
+                ? 'جميع الفصول المطلوبة مكتملة وجاهزة للتصدير بنتائجك الشخصية الكاملة.'
+                : 'All required chapters are complete and ready with your full personalized results.'}
+          </p>
+        </div>
+
+        {(demographics || onEditDemographics) && (
+          <div className="pt-3 border-t border-rule flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 text-ink-muted">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-lapis shrink-0" />
+              {demographics ? (
+                <span>
+                  {lang === 'ar' ? 'المعيار المرجعي: ' : 'Reference Norm: '}
+                  <strong className="text-ink">
+                    {formatDemographicsLabel(demographics, lang)}
+                  </strong>{' '}
+                  <span className="tabular-nums text-ink-subtle">
+                    ({activeMatrixVersion})
+                  </span>
+                </span>
+              ) : (
+                <span>
+                  {lang === 'ar'
+                    ? 'لم تُضبط الفئة العمرية بعد — يُستخدم المعيار العام.'
+                    : 'Cohort not set — using general reference norm.'}
+                </span>
+              )}
+            </span>
+            {onEditDemographics && (
+              <button
+                type="button"
+                onClick={onEditDemographics}
+                className="text-xs font-medium text-lapis hover:underline cursor-pointer"
+              >
+                {lang === 'ar' ? 'تعديل الفئة والعمر' : 'Edit Cohort & Age'}
+              </button>
+            )}
+          </div>
+        )}
+
+        {demographics?.ageCohort === 'child' && (
+          <div className="mt-3 rounded-xl border border-[#c9a35f]/45 bg-[#fbf9f5] p-3.5 flex flex-col sm:flex-row items-center gap-3.5 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+            <ChildIllustrationCard
+              illustrationKey="compass_star"
+              lang={lang}
+              compact
+              className="w-full sm:w-40 shrink-0"
+            />
+            <div className="space-y-1 text-xs leading-5 text-[#1f3a3d]">
+              <div className="font-bold text-[#1f3a3d]">
+                {CHILD_GUARDIAN_NOTE.title[lang]}
+              </div>
+              <p className="text-[#3e4c4e]">{CHILD_GUARDIAN_NOTE.body[lang]}</p>
+              <p className="font-medium text-[#1b6b52]">
+                {CHILD_GUARDIAN_NOTE.reassurance[lang]}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {extendedScoring.validitySummary && (
+          <div
+            className={`pt-3 border-t border-rule flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ${
+              extendedScoring.validitySummary.readingAlert.triggered
+                ? 'text-[#6b4810]'
+                : 'text-ink-muted'
             }`}
           >
-            <span>{lang === 'ar' ? 'المقدمة والفهرس' : 'Front Matter'}</span>
-            <span className="tabular-nums">1–10</span>
-          </button>
-          {chapters.map((ch) => {
-            const start = 11 + (ch.number - 1) * 20;
-            const end = start + 19;
-            const active = clampedPageNum >= start && clampedPageNum <= end;
-            return (
-              <button
-                key={ch.id}
-                type="button"
-                onClick={() => onChangePage(start)}
-                className={`w-full text-start px-3 py-2 rounded-md text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
-                  active
-                    ? 'bg-lapis-soft text-lapis font-semibold'
-                    : 'text-ink-muted hover:bg-surface'
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-medium shrink-0 ${
+                  extendedScoring.validitySummary.readingAlert.triggered
+                    ? 'bg-[#fbf4e6] border-amber-600/35 text-[#7a5211]'
+                    : extendedScoring.validitySummary.answeredCount > 0
+                      ? 'bg-sage-soft border-sage/30 text-sage'
+                      : 'bg-surface border-rule text-ink-muted'
                 }`}
               >
-                <span className="truncate">
-                  {ch.number}. {ch.title[lang]}
-                </span>
-                <span className="tabular-nums shrink-0 opacity-80">
-                  {start}–{end}
-                </span>
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    extendedScoring.validitySummary.readingAlert.triggered
+                      ? 'bg-amber-600'
+                      : extendedScoring.validitySummary.answeredCount > 0
+                        ? 'bg-sage'
+                        : 'bg-ink-subtle/60'
+                  }`}
+                  aria-hidden="true"
+                />
+                {extendedScoring.validitySummary.readingAlert.triggered
+                  ? lang === 'ar'
+                    ? 'تنبيه القراءة مفعّل (الفصل 0)'
+                    : 'Reading Alert Active (Ch. 0)'
+                  : extendedScoring.validitySummary.answeredCount > 0
+                    ? lang === 'ar'
+                      ? 'الفصل 0: اتساق مقبول'
+                      : 'Ch. 0: Consistent'
+                    : lang === 'ar'
+                      ? 'الفصل 0: لم يُجب بعد'
+                      : 'Ch. 0: Not Answered'}
+              </span>
+              <span className="tabular-nums text-[11px]">
+                {lang === 'ar'
+                  ? `الاتساق: ${extendedScoring.validitySummary.internalConsistencyScore ?? '—'}/100 · الدفاعية الكمالية: ${extendedScoring.validitySummary.defensivePerfectionismScore ?? '—'}/100`
+                  : `Consistency: ${extendedScoring.validitySummary.internalConsistencyScore ?? '—'}/100 · Defensive: ${extendedScoring.validitySummary.defensivePerfectionismScore ?? '—'}/100`}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => onChangePage(4)}
+                className="text-xs font-medium text-lapis hover:underline cursor-pointer"
+              >
+                {lang === 'ar' ? 'عرض التنبيه في المقدمة (ص 4)' : 'View in Intro (p. 4)'}
               </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => onChangePage(191)}
-            className={`w-full text-start px-3 py-2 rounded-md text-xs transition-colors flex justify-between cursor-pointer ${
-              clampedPageNum >= 191
-                ? 'bg-lapis-soft text-lapis font-semibold'
-                : 'text-ink-muted hover:bg-surface'
-            }`}
-          >
-            <span>{lang === 'ar' ? 'الخلاصة والخاتمة' : 'Closing & Plan'}</span>
-            <span className="tabular-nums">191–200</span>
-          </button>
+              {onOpenChapterTest && (
+                <button
+                  type="button"
+                  onClick={() => onOpenChapterTest('ext-validity')}
+                  className="text-xs font-medium text-bronze hover:underline cursor-pointer"
+                >
+                  {lang === 'ar' ? 'مراجعة الفصل 0' : 'Review Ch. 0'}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Main 200-Page Preview Reader */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <aside className="lg:col-span-3 bg-card border border-rule rounded-xl p-4 space-y-2 max-h-[680px] overflow-y-auto">
+          <div className="flex items-center gap-1 p-0.5 bg-surface border border-rule rounded-lg text-[11px] mb-1">
+            <button
+              type="button"
+              onClick={() => setSidebarFilter('all')}
+              className={`flex-1 py-1 px-2 rounded-md transition-colors cursor-pointer ${
+                sidebarFilter === 'all'
+                  ? 'bg-card text-ink font-medium shadow-xs'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              {lang === 'ar' ? 'الكل' : 'All'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSidebarFilter('incomplete')}
+              className={`flex-1 py-1 px-2 rounded-md transition-colors cursor-pointer ${
+                sidebarFilter === 'incomplete'
+                  ? 'bg-card text-bronze font-medium shadow-xs'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              {lang === 'ar'
+                ? `غير مكتملة (${completionSummary.inProgressCount + completionSummary.introOnlyCount})`
+                : `Incomplete (${completionSummary.inProgressCount + completionSummary.introOnlyCount})`}
+            </button>
+          </div>
+          {sidebarFilter === 'all' && (
+            <button
+              type="button"
+              onClick={() => onChangePage(1)}
+              className={`w-full text-start px-3 py-2 rounded-md text-xs transition-colors flex justify-between cursor-pointer ${
+                clampedPageNum <= 10
+                  ? 'bg-lapis-soft text-lapis font-semibold'
+                  : 'text-ink-muted hover:bg-surface'
+              }`}
+            >
+              <span>{lang === 'ar' ? 'المقدمة والفهرس' : 'Front Matter'}</span>
+              <span className="tabular-nums">1–10</span>
+            </button>
+          )}
+          {chapters
+            .filter((ch) => {
+              if (sidebarFilter === 'all') return true;
+              return completionSummary.byChapterId[ch.id]?.status !== 'completed';
+            })
+            .map((ch) => {
+              const start = 11 + (ch.number - 1) * 20;
+              const end = start + 19;
+              const active = clampedPageNum >= start && clampedPageNum <= end;
+              const info = completionSummary.byChapterId[ch.id];
+              const status = info?.status ?? 'intro_only';
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => onChangePage(start)}
+                  className={`w-full text-start px-3 py-2 rounded-md text-xs transition-colors space-y-1 cursor-pointer ${
+                    active
+                      ? 'bg-lapis-soft text-lapis font-semibold'
+                      : 'text-ink-muted hover:bg-surface'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          status === 'completed'
+                            ? 'bg-sage'
+                            : status === 'in_progress'
+                              ? 'bg-bronze'
+                              : 'bg-ink-subtle/60'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">
+                        {ch.number}. {ch.title[lang]}
+                      </span>
+                    </span>
+                    <span className="tabular-nums shrink-0 opacity-80">
+                      {start}–{end}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] ps-3 opacity-85 tabular-nums">
+                    <span
+                      className={
+                        status === 'completed'
+                          ? 'text-sage font-medium'
+                          : status === 'in_progress'
+                            ? 'text-bronze font-medium'
+                            : 'text-ink-subtle'
+                      }
+                    >
+                      {getChapterCompletionLabel(status, lang)}
+                    </span>
+                    {info && (
+                      <span dir="ltr" className="bidi-ltr text-ink-subtle">
+                        {info.reviewedCount}/{info.totalQuestions}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          {sidebarFilter === 'incomplete' &&
+            completionSummary.inProgressCount + completionSummary.introOnlyCount === 0 && (
+              <p className="text-[11px] text-sage text-center py-3">
+                {lang === 'ar'
+                  ? 'جميع الفصول مكتملة'
+                  : 'All chapters completed'}
+              </p>
+            )}
+          {sidebarFilter === 'all' && (
+            <button
+              type="button"
+              onClick={() => onChangePage(191)}
+              className={`w-full text-start px-3 py-2 rounded-md text-xs transition-colors flex justify-between cursor-pointer ${
+                clampedPageNum >= 191
+                  ? 'bg-lapis-soft text-lapis font-semibold'
+                  : 'text-ink-muted hover:bg-surface'
+              }`}
+            >
+              <span>{lang === 'ar' ? 'الخلاصة والخاتمة' : 'Closing & Plan'}</span>
+              <span className="tabular-nums">191–200</span>
+            </button>
+          )}
         </aside>
 
         <div className="lg:col-span-9 space-y-4">
@@ -758,6 +1029,40 @@ export function BookView({
             className="w-full accent-lapis cursor-pointer"
           />
 
+          {/* Subtle per-chapter status notice above sheet (never affects pages 1–3) */}
+          {currentChapterCompletion && currentChapterCompletion.status !== 'completed' && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-bronze/35 bg-bronze-soft/55 px-4 py-2.5 text-xs text-ink">
+              <div className="space-y-0.5">
+                <span className="font-semibold text-bronze">
+                  {getChapterCompletionLabel(currentChapterCompletion.status, lang)}
+                  {currentChapterCompletion.reviewedCount > 0 && (
+                    <span dir="ltr" className="bidi-ltr ms-1.5 tabular-nums">
+                      ({currentChapterCompletion.reviewedCount}/{currentChapterCompletion.totalQuestions})
+                    </span>
+                  )}
+                </span>
+                <p className="text-[11px] text-ink-muted">
+                  {currentChapterCompletion.status === 'intro_only'
+                    ? lang === 'ar'
+                      ? 'لم يُجب عن اختبار هذا الفصل بعد — يُعرض حالياً بصيغة قراءة تمهيدية.'
+                      : 'This chapter test is unanswered — currently rendered as introductory reading.'
+                    : lang === 'ar'
+                      ? 'تم حفظ إجابات جزئية لهذا الفصل — أكمل الاختبار لتظهر النتيجة الكاملة.'
+                      : 'Partial responses saved — complete the chapter test for full personalized results.'}
+                </p>
+              </div>
+              {onOpenChapterTest && currentPage.chapterId && (
+                <button
+                  type="button"
+                  onClick={() => onOpenChapterTest(currentPage.chapterId!)}
+                  className="px-3 py-1.5 rounded-md bg-card border border-bronze/40 text-xs font-medium text-lapis hover:border-lapis cursor-pointer whitespace-nowrap"
+                >
+                  {getChapterCompletionActionLabel(currentChapterCompletion.status, lang)}
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="border border-rule rounded-md overflow-hidden book-sheet">
             {unlockedForPreview ? (
               <BookPageRenderer
@@ -772,6 +1077,8 @@ export function BookView({
                 notes={notes}
                 editable
                 onUpdateNote={onUpdateNote}
+                demographics={demographics}
+                cohortMatrixVersion={activeMatrixVersion}
               />
             ) : (
               <div className="w-full min-h-[620px] flex flex-col justify-between bg-card text-ink p-8 sm:p-10">
@@ -962,8 +1269,8 @@ export function BookView({
               ok: completedCount >= chapters.length,
               label:
                 lang === 'ar'
-                  ? `الفصول المبدوءة (${completedCount}/${chapters.length})`
-                  : `Chapters started (${completedCount}/${chapters.length})`,
+                  ? `مكتمل: ${completedCount}/${chapters.length} · قراءة تمهيدية: ${completionSummary.introOnlyCount}`
+                  : `Completed: ${completedCount}/${chapters.length} · Intro: ${completionSummary.introOnlyCount}`,
             },
             {
               ok: orderConsent,

@@ -809,42 +809,118 @@ export const EXTENDED_BATTERY_CHAPTERS: ChapterDefinition[] = [
   },
   {
     id: 'ext-validity',
-    number: 16,
+    number: 0,
     group: 'extended',
-    title: { ar: 'مقياس الصدق والاتساق (طبقة التحقّق)', en: 'Validity & Consistency Layer' },
+    title: {
+      ar: 'الفصل 0: مقياس الصدق والاتساق والمثالية الدفاعية',
+      en: 'Chapter 0: Validity, Consistency & Defensive Perfectionism',
+    },
     subtitle: {
-      ar: '4 بنود مراجعة لا تدخل في الدرجة النهائية بل تكشف المثالية الدفاعية أو التسرّع',
-      en: '4 check items excluded from axis totals to flag defensive idealization or inconsistency',
+      ar: '10 بنود تحقق على مقياس 0–4 لا تدخل في درجات الفصول بل تضبط دقة القراءة وتفعّل «تنبيه القراءة» عند الحاجة',
+      en: '10 verification items (0–4 scale) excluded from axis totals to calibrate interpretation and trigger a gentle Reading Alert when needed',
     },
     summary: {
-      ar: 'لا يُعدّ ارتفاع هذه البنود «كذباً متعمّداً»، بل يُقرأ في الكتاب كمؤشر مثالية دفاعية قد تحجب بعض الجذور.',
-      en: 'High scores are never read as lying, but as Defensive Idealization—a signal some roots may be veiled.',
+      ar: 'يقيس هذا الفصل الصدق الظاهري، والاتساق الداخلي بين البنود المتقابلة، والدفاعية الكمالية. ارتفاع المؤشرات الدفاعية لا يُعدّ «كذباً متعمّداً»، بل إشارة لطيفة بأن بعض الفصول قد تعكس صورة مثالية أو متأثرة بالتسرّع.',
+      en: 'Measures surface honesty, internal consistency across opposing item pairs, and defensive perfectionism. Elevated scores are never read as lying, only as a gentle signal that some chapters may reflect idealization or haste.',
     },
     epigraph: {
       ar: 'الصدق مع الذات لا يطلب كمالاً؛ بل شجاعةً للاعتراف بما يوجع ويُخفى.',
       en: 'Honesty asks not for perfection, only courage to acknowledge what quietly aches.',
     },
     frameworkName: {
-      ar: 'طبقة الضبط الذاتي ومؤشر المثالية الدفاعية (VL-1 إلى VL-4)',
-      en: 'Self-Regulation & Defensive Idealization Check (VL-1 to VL-4)',
+      ar: 'مقياس الصدق والاتساق والمثالية الدفاعية (chapter_0 · VL-1 إلى VL-10)',
+      en: 'Validity, Consistency & Defensive Perfectionism Scale (chapter_0 · VL-1 to VL-10)',
     },
     frameworkExplanation: {
-      ar: 'بند VL-3 هو تكرار معكوس للبند EM-2 لقياس الاتساق، بينما تقيس VL-1 وVL-2 وVL-4 مؤشر المثالية الدفاعية.',
-      en: 'VL-3 is a reverse check on EM-2 for consistency; VL-1, VL-2, and VL-4 form the idealization index.',
+      ar: 'يقوم الفصل 0 على ثلاثة أبعاد فرعية: الصدق الظاهري (surface_honesty)، والاتساق الداخلي (internal_consistency) عبر أزواج بنود متقابلة الصياغة (منها VL-3 مقابل EM-2، وVL-5 مقابل VL-6، وVL-7 مقابل VL-8، وVL-1 مقابل TS-1)، والدفاعية الكمالية (defensive_perfectionism).',
+      en: 'Chapter 0 evaluates three subscales: surface honesty, internal consistency across opposing item pairs (VL-3 vs EM-2, VL-5 vs VL-6, VL-7 vs VL-8, and VL-1 vs TS-1), and defensive perfectionism.',
     },
     subscales: [
       {
-        id: 'VAL',
-        label: { ar: 'مؤشر المثالية الدفاعية والاتساق', en: 'Idealization & Consistency Index' },
+        id: 'surface_honesty',
+        label: { ar: 'الصدق الظاهري', en: 'Surface Honesty' },
         description: {
-          ar: 'طبقة تحقق تُضاف للتقرير التحليلي دون تشويه درجات المحاور الستة.',
-          en: 'Verification layer shown in the report without distorting the six axis scores.',
+          ar: 'الميل لتقديم إجابات واقعية ومتوازنة دون تجميل مبالغ فيه.',
+          en: 'Tendency to offer grounded, realistic answers without excessive smoothing.',
         },
-        highSummary: { ar: 'احتمال مثالية دفاعية مرتفعة', en: 'Possible high idealization' },
-        balancedSummary: { ar: 'صالح مع تنبيه لطيف', en: 'Valid with caveat' },
-        lowSummary: { ar: 'صالح وشفاف', en: 'Valid & transparent' },
+        highSummary: {
+          ar: 'شفافية ووضوح مرتفع في التعبير عن الاحتياجات والضعف الطبيعي.',
+          en: 'High transparency and openness about everyday needs and human imperfection.',
+        },
+        balancedSummary: {
+          ar: 'صدق واقعي متوازن مع تحفّظ طبيعي في بعض المواقف.',
+          en: 'Balanced realism with ordinary caution in select situations.',
+        },
+        lowSummary: {
+          ar: 'ميل للتحفّظ أو تجميل الصورة عند السؤال عن الأخطاء أو الاحتياج.',
+          en: 'Tendency to hold back or polish impressions around mistakes or needs.',
+        },
         selfImpact: {
-          ar: 'تساعدك هذه الطبقة على ملاحظة ما إذا كانت الإجابات تميل لتجميل الواقع كدرع نفسي.',
+          ar: 'يساعدك على رؤية ملامحك الحالية بوضوح قبل محاولة تطويرها.',
+          en: 'Helps you see current patterns clearly before working to adjust them.',
+        },
+        familyImpact: {
+          ar: 'يخفف الحاجة لإخفاء التوتر أو الاحتياج عن المقربين.',
+          en: 'Reduces the pressure to conceal everyday strain or needs from close ones.',
+        },
+        socialImpact: {
+          ar: 'يدعم علاقات أكثر واقعية وأقل استنزافاً لصورة «القوي دوماً».',
+          en: 'Supports more grounded relationships free from constant perfection.',
+        },
+      },
+      {
+        id: 'internal_consistency',
+        label: { ar: 'الاتساق الداخلي', en: 'Internal Consistency' },
+        description: {
+          ar: 'التوافق بين البنود المتقابلة الصياغة لكشف التسرّع أو التناقض أو التشتّت.',
+          en: 'Agreement between opposing-phrased items to spot rushing, contradiction, or scatter.',
+        },
+        highSummary: {
+          ar: 'انسجام قوي بين الإجابات المتقابلة يعكس قراءة متأنية ومستقرة.',
+          en: 'Strong alignment across opposing items reflecting calm, attentive responding.',
+        },
+        balancedSummary: {
+          ar: 'اتساق متوسط مع تفاوت محدود في بعض المواقف المتداخلة.',
+          en: 'Moderate consistency with mild variance across overlapping prompts.',
+        },
+        lowSummary: {
+          ar: 'تناقض أو تشتّت ملحوظ بين البنود المتقابلة قد ينتج عن التسرّع أو التردّد.',
+          en: 'Noticeable contradiction across opposing pairs, possibly due to rushing or hesitation.',
+        },
+        selfImpact: {
+          ar: 'يعزّز الثقة بنتائج الكتاب ويكشف إن كانت القراءة بحاجة لتأمّل أهدأ.',
+          en: 'Strengthens confidence in your book reading or flags sections worth revisiting calmly.',
+        },
+        familyImpact: {
+          ar: 'يوضح متى تختلف الصورة المعلنة عن المشاعر اليومية داخل الأسرة.',
+          en: 'Clarifies when stated composure differs from everyday feelings at home.',
+        },
+        socialImpact: {
+          ar: 'يُميّز بين التكيّف المستقر والاستجابات المتأثرة بضغط اللحظة.',
+          en: 'Distinguishes steady patterns from moment-to-moment stress answers.',
+        },
+      },
+      {
+        id: 'defensive_perfectionism',
+        label: { ar: 'الدفاعية الكمالية', en: 'Defensive Perfectionism' },
+        description: {
+          ar: 'محاولة إظهار صورة خالية تماماً من العيوب أو الضعف أو التأثّر الداخلي.',
+          en: 'Trying to present a flawless image free from ordinary friction, error, or vulnerability.',
+        },
+        highSummary: {
+          ar: 'ارتفاع ملحوظ للدفاعية الكمالية — يفعّل «تنبيه القراءة» في مقدمة الكتاب لمراجعة الفصول بأمثلة واقعية.',
+          en: 'Elevated defensive perfectionism — triggers the Reading Alert to revisit chapters with concrete real-life examples.',
+        },
+        balancedSummary: {
+          ar: 'ميل متوسط لإبراز التماسك والهدوء مع مساحة مقبولة للاعتراف بالضيق.',
+          en: 'Moderate pull toward composure while still allowing room for ordinary discomfort.',
+        },
+        lowSummary: {
+          ar: 'دفاعية كمالية منخفضة تسمح بقراءة هادئة وواقعية للجذور.',
+          en: 'Low defensive perfectionism supporting a candid, grounded reading.',
+        },
+        selfImpact: {
+          ar: 'تساعد هذه الطبقة على ملاحظة ما إذا كانت الإجابات تميل لتجميل الواقع كدرع نفسي.',
           en: 'Helps reveal whether answers lean toward smoothing over discomfort as protection.',
         },
         familyImpact: {
@@ -852,27 +928,37 @@ export const EXTENDED_BATTERY_CHAPTERS: ChapterDefinition[] = [
           en: 'Reminds readers that claiming zero friction does not always mean zero quiet impact.',
         },
         socialImpact: {
-          ar: 'تعزّز مصداقية الكتاب الشخصي وترفع قيمة القراءة مقابل 10 دولار.',
-          en: 'Strengthens the analytical integrity of your personalized monograph.',
+          ar: 'تحمي مصداقية الكتاب الشخصي وتقترح إعادة القراءة بلطف دون أي حكم أو وصم.',
+          en: 'Protects reading integrity and gently invites reflection without blame or stigma.',
         },
       },
     ],
     questions: [
-      { id: 'VL-1', subscaleId: 'VAL', text: { ar: 'لم أشعر بأي توتر أو انزعاج أو غضب خلال سنوات طفولتي ومراهقتي.', en: 'I never felt any tension, upset, or anger during my childhood and adolescence.' } },
-      { id: 'VL-2', subscaleId: 'VAL', text: { ar: 'أتعامل مع كل نقد أو إساءة بابتسامة وهدوء تام دون أي أثر داخلي.', en: 'I handle every criticism or slight with a smile and total calm with zero inner effect.' } },
-      { id: 'VL-3', subscaleId: 'VAL', reverse: true, text: { ar: 'لا أجد أي حرج في إظهار حاجتي للدعم أمام من يهمني.', en: 'I feel no discomfort showing my need for support to those who matter to me.' } },
-      { id: 'VL-4', subscaleId: 'VAL', text: { ar: 'لم أُبالغ يوماً في حكمي على شخص في لحظة غضب.', en: 'I have never exaggerated my judgment of someone in a moment of anger.' } },
+      { id: 'VL-1', subscaleId: 'defensive_perfectionism', text: { ar: 'لم أشعر بأي توتر أو انزعاج أو غضب خلال سنوات طفولتي ومراهقتي.', en: 'I never felt any tension, upset, or anger during my childhood and adolescence.' } },
+      { id: 'VL-2', subscaleId: 'defensive_perfectionism', text: { ar: 'أتعامل مع كل نقد أو إساءة بابتسامة وهدوء تام دون أي أثر داخلي.', en: 'I handle every criticism or slight with a smile and total calm with zero inner effect.' } },
+      { id: 'VL-3', subscaleId: 'surface_honesty', reverse: true, text: { ar: 'لا أجد أي حرج في إظهار حاجتي للدعم أمام من يهمني.', en: 'I feel no discomfort showing my need for support to those who matter to me.' } },
+      { id: 'VL-4', subscaleId: 'defensive_perfectionism', text: { ar: 'لم أُبالغ يوماً في حكمي على شخص في لحظة غضب.', en: 'I have never exaggerated my judgment of someone in a moment of anger.' } },
+      { id: 'VL-5', subscaleId: 'surface_honesty', text: { ar: 'أعترف أحياناً بوجود تناقضات أو لحظات ضعف في ردود فعلي اليومية.', en: 'I sometimes admit contradictions or moments of weakness in my daily reactions.' } },
+      { id: 'VL-6', subscaleId: 'surface_honesty', reverse: true, text: { ar: 'أُخفي أخطائي الشخصية حتى لا تتغيّر صورة الآخرين عني.', en: 'I hide my personal mistakes so others’ view of me does not change.' } },
+      { id: 'VL-7', subscaleId: 'internal_consistency', text: { ar: 'أستطيع مراجعة مواقفي بهدوء حين أُدرك أنني تسرّعت في الحكم.', en: 'I can calmly review my stance when I realize I judged too quickly.' } },
+      { id: 'VL-8', subscaleId: 'internal_consistency', reverse: true, text: { ar: 'أتمسّك برأيي الأول مهما ظهرت أدلة أو مشاعر تُبيّن أنني أخطأت.', en: 'I stick to my first opinion even when clear evidence or feelings show I erred.' } },
+      { id: 'VL-9', subscaleId: 'internal_consistency', text: { ar: 'إجاباتي في هذا الاختبار تعكس واقعي الفعلي اليوم لا الصورة التي أتمنى أن يراها الناس.', en: 'My answers reflect my actual life today rather than the image I wish others to see.' } },
+      { id: 'VL-10', subscaleId: 'defensive_perfectionism', text: { ar: 'حياتي وعلاقاتي خالية تقريباً من أي سوء فهم أو خيبة أمل متكرّرة.', en: 'My life and relationships are almost entirely free of recurring misunderstandings or disappointment.' } },
     ],
     exercises: [
       {
         id: 'ext-val-ex1',
-        title: { ar: 'مراجعة هادئة لصدق الإجابات', en: 'Gentle Honesty Check' },
+        title: { ar: 'مراجعة هادئة لصدق الإجابات والأمثلة الواقعية', en: 'Gentle Honesty & Real-Life Examples Check' },
         duration: { ar: '5 دقائق', en: '5 minutes' },
-        purpose: { ar: 'رصد ما قد يتقنّع بالمثالية أو «الهدوء الزائد».', en: 'Notice where discomfort hides behind “everything is fine.”' },
+        purpose: { ar: 'رصد ما قد يتقنّع بالمثالية أو «الهدوء الزائد» أو التسرّع في القراءة.', en: 'Notice where discomfort hides behind perfection or rushed answers.' },
         steps: [
           {
             ar: 'اختر بنداً واحداً أجبتَ عليه بأن الأمر «لا يؤثر أبداً»، واسأل نفسك: متى تأثّرتُ به ولو قليلاً؟',
             en: 'Pick one item answered as “never affects me” and ask gently: when did it affect me even slightly?',
+          },
+          {
+            ar: 'دوّن مثالاً حياتياً واحداً قصيراً من آخر شهر يوضح رد فعلك الحقيقي بعيداً عن الصورة المثالية.',
+            en: 'Write down one brief real example from the past month showing your genuine reaction beyond ideal poise.',
           },
         ],
         prompt: {
@@ -883,8 +969,8 @@ export const EXTENDED_BATTERY_CHAPTERS: ChapterDefinition[] = [
     ],
     guidanceTips: [
       {
-        ar: 'ارتفاع VL-1 / VL-2 / VL-4 لا يُعدّ كذباً متعمّداً، بل مؤشر مثالية دفاعية.',
-        en: 'High VL-1/VL-2/VL-4 is read calmly as Defensive Idealization, never as lying.',
+        ar: 'ارتفاع مؤشرات الدفاعية الكمالية أو انخفاض الاتساق الداخلي لا يُعدّ كذباً متعمّداً، بل يفعّل «تنبيه القراءة» لمراجعة الفصول بأمثلة واقعية.',
+        en: 'High defensive perfectionism or low consistency is never judged as lying; it simply activates a gentle Reading Alert.',
       },
     ],
     supportMessage: {
@@ -909,8 +995,8 @@ export const EXTENDED_BATTERY_CHAPTERS: ChapterDefinition[] = [
     citations: [
       {
         authors: 'Discover Yourself Original Battery',
-        year: 'v1.0',
-        title: { ar: 'طبقة الاتساق والمثالية الدفاعية (4 بنود تحقق)', en: 'Consistency & Defensive Idealization Layer (4 check items)' },
+        year: 'v1.1',
+        title: { ar: 'الفصل 0: مقياس الصدق والاتساق والمثالية الدفاعية (10 بنود تحقق)', en: 'Chapter 0: Validity, Consistency & Defensive Perfectionism Scale (10 items)' },
         source: 'Open Theoretical Framework (Non-proprietary)',
       },
     ],

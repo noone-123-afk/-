@@ -1,3 +1,7 @@
+import {
+  COHORT_MATRIX_VERSION,
+  getCohortToneGuidance,
+} from '../data/cohortMatrix.ts';
 import { EXTENDED_AXES_META } from '../data/extendedBattery.ts';
 import type {
   BilingualText,
@@ -5,6 +9,7 @@ import type {
   ChapterScore,
   ExtendedAxisId,
   LikertValue,
+  UserDemographics,
 } from '../types/platform.ts';
 import {
   computeExtendedScoring,
@@ -13,6 +18,11 @@ import {
   type ScoringOutputJson,
 } from './extendedScoring.ts';
 import { MAX_SLOT_WORDS } from './sixChapterOverrides.ts';
+import {
+  adaptAdolescentArabicPronouns,
+  resolveGenderMode,
+  type GenderMode,
+} from './genderPhrasing.ts';
 
 export type InjectionSlotName = 'origin_bridge' | 'evidence_callout' | 'action_7d';
 
@@ -47,6 +57,9 @@ export interface MergeManifest {
 
 export interface CrossChapterLedger {
   book_id: string;
+  cohort_matrix_version?: string;
+  demographics_key?: string;
+  gender_mode?: GenderMode;
   tone_state:
     | 'valid'
     | 'valid_with_caveat'
@@ -57,6 +70,8 @@ export interface CrossChapterLedger {
   used_evidence_ids: string[];
   covered_exercises: string[];
   safety_gate_triggered: boolean;
+  reading_alert_triggered?: boolean;
+  chapter0_consistency_index?: number | null;
   completed_chapters: number[];
 }
 
@@ -361,8 +376,10 @@ export function computeMergedProfile(
   notes?: Record<string, string>,
   totalPages = 200,
   bookId = 'bk_user_001',
+  demographics?: UserDemographics,
 ): MergedProfileResult {
-  const scoring_output = computeExtendedScoring(answers, notes);
+  const scoring_output = computeExtendedScoring(answers, notes, demographics);
+  const cohortTone = getCohortToneGuidance(demographics);
   const { legacy_weight, overlay_weight } = MERGE_MANIFEST.scoring_merge_policy;
 
   // 1) Compute blended legacy (0.6) + overlay (0.4) scores aligned to [1, 5] pressure scale
@@ -406,11 +423,18 @@ export function computeMergedProfile(
   // 2) Sequentially build Cross-Chapter Ledger & 3 Injection Slots for Ch 1..9
   const ledger: CrossChapterLedger = {
     book_id: bookId,
+    cohort_matrix_version: demographics?.cohortMatrixVersion ?? COHORT_MATRIX_VERSION,
+    ...(demographics
+      ? { demographics_key: `${demographics.ageCohort}:${demographics.sex}` }
+      : {}),
+    gender_mode: resolveGenderMode(demographics?.sex),
     tone_state: computeToneState(scoring_output),
     used_axes_primary: [],
     used_evidence_ids: [],
     covered_exercises: [],
     safety_gate_triggered: scoring_output.safety_gate.triggered,
+    reading_alert_triggered: scoring_output.readingAlert?.triggered ?? false,
+    chapter0_consistency_index: scoring_output.validitySummary?.consistencyIndex ?? null,
     completed_chapters: [],
   };
 
@@ -465,12 +489,19 @@ export function computeMergedProfile(
     const evidenceTagEn =
       chosenEvidenceIds.length > 0 ? `Top evidence: ${chosenEvidenceIds.join(', ')}.` : 'Complete extended battery items to populate evidence codes.';
 
+    const cohortNoteAr = demographics
+      ? ` مرجع الفئة: ${cohortTone.label.ar} (${cohortTone.version}).`
+      : '';
+    const cohortNoteEn = demographics
+      ? ` Cohort norm: ${cohortTone.label.en} (${cohortTone.version}).`
+      : '';
+
     const calloutAr = clampToMaxWords(
-      `المحور المرتبط: ${primaryAxis} — ${axisMeta.label.ar}${axisScore !== null ? ` (${axisScore.toFixed(2)}/5)` : ''}. ${evidenceTagAr}${contradictionAr}${caveatAr}`,
+      `المحور المرتبط: ${primaryAxis} — ${axisMeta.label.ar}${axisScore !== null ? ` (${axisScore.toFixed(2)}/5)` : ''}. ${evidenceTagAr}${cohortNoteAr}${contradictionAr}${caveatAr}`,
       MAX_SLOT_WORDS,
     );
     const calloutEn = clampToMaxWords(
-      `Linked axis: ${primaryAxis} — ${axisMeta.label.en}${axisScore !== null ? ` (${axisScore.toFixed(2)}/5)` : ''}. ${evidenceTagEn}${contradictionEn}${caveatEn}`,
+      `Linked axis: ${primaryAxis} — ${axisMeta.label.en}${axisScore !== null ? ` (${axisScore.toFixed(2)}/5)` : ''}. ${evidenceTagEn}${cohortNoteEn}${contradictionEn}${caveatEn}`,
       MAX_SLOT_WORDS,
     );
 
@@ -482,7 +513,11 @@ export function computeMergedProfile(
       EXERCISE_POOL_7D.find((ex) => !ledger.covered_exercises.includes(ex.id)) ??
       EXERCISE_POOL_7D[0];
 
-    const actionAr = clampToMaxWords(chosenExercise.instruction.ar, MAX_SLOT_WORDS);
+    const rawActionAr =
+      demographics?.ageCohort === 'adolescent'
+        ? adaptAdolescentArabicPronouns(chosenExercise.instruction.ar, demographics.sex)
+        : chosenExercise.instruction.ar;
+    const actionAr = clampToMaxWords(rawActionAr, MAX_SLOT_WORDS);
     const actionEn = clampToMaxWords(chosenExercise.instruction.en, MAX_SLOT_WORDS);
 
     // Update ledger immutably after this chapter
@@ -523,6 +558,13 @@ export function computeMergedProfile(
       },
       ledger_after: {
         book_id: ledger.book_id,
+        ...(ledger.cohort_matrix_version
+          ? { cohort_matrix_version: ledger.cohort_matrix_version }
+          : {}),
+        ...(ledger.demographics_key
+          ? { demographics_key: ledger.demographics_key }
+          : {}),
+        ...(ledger.gender_mode ? { gender_mode: ledger.gender_mode } : {}),
         tone_state: ledger.tone_state,
         used_axes_primary: [...ledger.used_axes_primary],
         used_evidence_ids: [...ledger.used_evidence_ids],

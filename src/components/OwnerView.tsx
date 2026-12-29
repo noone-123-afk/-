@@ -34,6 +34,7 @@ import type {
   ChapterScore,
   Language,
   LikertValue,
+  UserDemographics,
   UserState,
 } from '../types/platform';
 import {
@@ -135,6 +136,35 @@ function sanitizeImportedOrder(raw: unknown): UserState | null {
     }
   }
 
+  let demographics: UserDemographics | undefined;
+  if (obj.demographics && typeof obj.demographics === 'object' && !Array.isArray(obj.demographics)) {
+    const rawDemo = obj.demographics as Record<string, unknown>;
+    const validCohorts = new Set([
+      'child',
+      'adolescent',
+      'emerging-adult',
+      'young-adult',
+      'early-midlife',
+      'midlife',
+      'mature-adult',
+      'older-adult',
+    ]);
+    if (typeof rawDemo.ageCohort === 'string' && validCohorts.has(rawDemo.ageCohort)) {
+      demographics = {
+        ageCohort: rawDemo.ageCohort as UserDemographics['ageCohort'],
+        age: typeof rawDemo.age === 'number' && Number.isFinite(rawDemo.age) ? rawDemo.age : 25,
+        sex:
+          rawDemo.sex === 'female' || rawDemo.sex === 'male'
+            ? rawDemo.sex
+            : 'unspecified',
+        cohortMatrixVersion:
+          typeof rawDemo.cohortMatrixVersion === 'string'
+            ? rawDemo.cohortMatrixVersion.slice(0, 32)
+            : '2026.1.0',
+      };
+    }
+  }
+
   return {
     language,
     fullName,
@@ -145,6 +175,7 @@ function sanitizeImportedOrder(raw: unknown): UserState | null {
     notes,
     completedChapters: [],
     bookStartDate,
+    ...(demographics ? { demographics } : {}),
   };
 }
 
@@ -409,9 +440,13 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
     if (!orderData) return;
     const html = buildCompactPrintHtml({
       fullName: orderData.fullName,
+      customPhrase: orderData.customPhrase || undefined,
       issueDate: orderData.bookStartDate,
       chapters: ALL_CHAPTERS,
       pack: sixChapterPack,
+      lang: reviewLang,
+      demographics: orderData.demographics,
+      answers: orderData.answers,
     });
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -510,7 +545,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
     const map: Record<string, ChapterScore> = {};
     const answers = orderData?.answers ?? {};
     for (const ch of ALL_CHAPTERS) {
-      map[ch.id] = scoreChapter(ch, answers);
+      map[ch.id] = scoreChapter(ch, answers, orderData?.demographics);
     }
     return map;
   }, [orderData]);
@@ -521,7 +556,12 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
   );
 
   const extendedScoring = useMemo(
-    () => computeExtendedScoring(orderData?.answers ?? {}, orderData?.notes),
+    () =>
+      computeExtendedScoring(
+        orderData?.answers ?? {},
+        orderData?.notes,
+        orderData?.demographics,
+      ),
     [orderData],
   );
 
@@ -541,6 +581,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
         orderData?.notes,
         pages.length,
         dynamicBookId,
+        orderData?.demographics,
       ),
     [dynamicBookId, orderData, pages.length, scores],
   );
@@ -2094,6 +2135,8 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
                     chapters={ALL_CHAPTERS}
                     pack={sixChapterPack}
                     mode="preview"
+                    demographics={orderData.demographics}
+                    answers={orderData.answers}
                   />
                 </div>
               )}
@@ -2203,6 +2246,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
                   precomputedExtended={extendedScoring}
                   precomputedMerged={mergedProfile}
                   precomputedSixPack={sixChapterPack}
+                  demographics={orderData.demographics}
                 />
               </div>
             </div>
@@ -2226,6 +2270,8 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
               chapters={ALL_CHAPTERS}
               pack={sixChapterPack}
               mode="print"
+              demographics={orderData.demographics}
+              answers={orderData.answers}
             />
           ) : (
             pages.map((pg) => (
@@ -2243,6 +2289,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
                   precomputedExtended={extendedScoring}
                   precomputedMerged={mergedProfile}
                   precomputedSixPack={sixChapterPack}
+                  demographics={orderData.demographics}
                 />
               </div>
             ))
@@ -2303,6 +2350,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
         extendedScoring={extendedScoring}
         mergedProfile={mergedProfile}
         sixChapterPack={sixChapterPack}
+        demographics={orderData?.demographics}
         initialFullPage={clampedPage}
       />
     </div>

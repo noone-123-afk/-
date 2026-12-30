@@ -37,6 +37,13 @@ import {
   YOUTH_CHAPTER_WISDOM,
   YOUTH_REFLECTIVE_PROMPTS,
 } from '../data/youthChapterRegistry';
+import {
+  ADULT_90_DAY_IMPLEMENTATION_INTENTIONS,
+  ADULT_EXTENDED_BATTERY_MAP,
+  computeAdultOlderBookReport,
+  getCohortChapterModules,
+  isAdultOrOlderCohort,
+} from '../data/adultOlderRegistry';
 import { computeExtendedScoring } from '../utils/extendedScoring';
 import { EXTENDED_AXES_META } from '../data/extendedBattery';
 import { t } from '../data/uiStrings';
@@ -979,6 +986,99 @@ export function CompactSixChapterBook({
                     </div>
                   );
                 })()}
+              </div>
+            );
+          })()}
+
+          {isAdultOrOlderCohort(demographics?.ageCohort) && (() => {
+            const cohortId = demographics.ageCohort;
+            const isOlder = cohortId === 'older_adult';
+            const ext = computeExtendedScoring(answers, {}, demographics);
+            const report = computeAdultOlderBookReport({
+              cohort: cohortId,
+              answers,
+              sex: demographics?.sex,
+              validitySummary: ext.validitySummary,
+            });
+            const cohortModules = getCohortChapterModules(cohortId);
+            return (
+              <div className="mt-3 pt-3 border-t border-dashed border-[#1b6b52]/45 space-y-2.5 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#1f3a3d]">
+                    {lang === 'ar'
+                      ? `خريطة نسخة ${isOlder ? 'كبار السن (60+)' : 'الراشدين (26–59)'} (${report.totalChapters} فصول: 0–9)`
+                      : `Dedicated ${isOlder ? 'Older Adult (60+)' : 'Adult (26–59)'} Edition (${report.totalChapters} Chapters: 0–9)`}
+                  </span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#c9dfd3] text-[#1b6b52] font-semibold">
+                    {report.chapter0Status.label[lang]}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[9px]">
+                  {report.chapterScores.map((cs) => {
+                    const mod = cohortModules[cs.chapterNumber];
+                    const pct = cs.overallScore100 ?? 0;
+                    const barColor =
+                      pct >= 67 ? 'bg-[#1b6b52]' : pct >= 34 ? 'bg-[#c9a35f]' : 'bg-[#c8643c]';
+                    return (
+                      <div key={cs.chapterId} className="bg-white border border-[#e2ddd2] rounded p-1.5 space-y-1">
+                        <div className="truncate font-semibold text-[#1f3a3d]">
+                          {cs.chapterNumber}. {mod?.title[lang]}
+                        </div>
+                        <div className="flex items-center justify-between gap-1">
+                          <span dir="ltr" className="tabular-nums font-bold text-[#b88b4a]">
+                            {cs.overallScore100 !== null ? `${cs.overallScore100}%` : '—'}
+                          </span>
+                          {cs.ci95 && (
+                            <span dir="ltr" className="tabular-nums text-[8px] text-[#4a5f5b]">
+                              [{cs.ci95.lower}–{cs.ci95.upper}]
+                            </span>
+                          )}
+                        </div>
+                        <div className="h-1 w-full rounded-full bg-[#e6ebe9] overflow-hidden">
+                          <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {report.profileBalance.mean !== null && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9.5px] text-[#1f3a3d] bg-[#f4f7f5] border border-[#d8e0dc] rounded-lg px-2.5 py-1.5">
+                    <span>
+                      <strong>{lang === 'ar' ? 'متوسط التوازن: ' : 'Profile Mean: '}</strong>
+                      <span dir="ltr" className="tabular-nums">{report.profileBalance.mean}%</span>
+                    </span>
+                    <span>
+                      <strong>{lang === 'ar' ? 'المدى: ' : 'Spread: '}</strong>
+                      <span dir="ltr" className="tabular-nums">{report.profileBalance.spread ?? 0}</span>
+                    </span>
+                    <span>
+                      <strong>{lang === 'ar' ? 'الانحراف (SD): ' : 'SD: '}</strong>
+                      <span dir="ltr" className="tabular-nums">{report.profileBalance.sd ?? 0}</span>
+                    </span>
+                  </div>
+                )}
+                {report.top3Strengths.length > 0 && (
+                  <div className="text-[9.5px] text-[#1b6b52] font-medium">
+                    <strong>{lang === 'ar' ? 'أعلى نقاط القوة: ' : 'Top Strengths: '}</strong>
+                    {report.top3Strengths.map((st) => `${st.label[lang]} (${st.score100}%)`).join(' · ')}
+                  </div>
+                )}
+                {!isOlder && (
+                  <div className="bg-[#f4f7f5] border border-[#d8e0dc] rounded-lg p-2.5 space-y-1 text-[9.5px] text-[#1f3a3d]">
+                    <div className="flex flex-wrap items-center justify-between gap-1 font-bold text-[#1b6b52]">
+                      <span>{lang === 'ar' ? 'الهيكل السباعي (20 ص/فصل) · البطارية الموسّعة (EC–DS)' : '7-Section Chapters (20 pp./ch) · Extended Battery (EC–DS)'}</span>
+                      <span dir="ltr" className="tabular-nums text-[#b88b4a] text-[9px]">1+2+3+3+3+4+4</span>
+                    </div>
+                    <p className="text-[#4a5f5b] leading-4">
+                      <strong>{lang === 'ar' ? 'محاور EC–DS: ' : 'EC–DS Axes: '}</strong>
+                      {ADULT_EXTENDED_BATTERY_MAP.map((ax) => `${ax.code} (${ax.label[lang]})`).join(' · ')}
+                    </p>
+                    <p className="text-[#4a5f5b] leading-4">
+                      <strong>{lang === 'ar' ? 'خطة 90 يوماً: ' : '90-Day Plan: '}</strong>
+                      {ADULT_90_DAY_IMPLEMENTATION_INTENTIONS.map((p) => p.pillar[lang]).join(' · ')}
+                    </p>
+                  </div>
+                )}
               </div>
             );
           })()}

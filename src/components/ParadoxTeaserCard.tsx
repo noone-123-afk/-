@@ -140,8 +140,8 @@ export function ParadoxTeaserCard({
             <span className="inline-flex items-center gap-1.5 text-[11px] text-[#c7d3d4]">
               <Lock className="w-3.5 h-3.5 text-[#d4b072]" />
               {lang === 'ar'
-                ? 'التحليل الكامل والتمارين والأدلة محجوزة داخل الكتاب الكامل ($10).'
-                : 'Full narrative analysis, evidence table & exercises live inside the complete book ($10).'}
+                ? 'تُسلَّم النسخة الكاملة فقط بعد التواصل عبر الرقم أو البريد الإلكتروني وتأكيد الدفع ($10).'
+                : 'The full book is released only after contacting via phone or email and confirming payment ($10).'}
             </span>
             {onGoToOrder && (
               <button

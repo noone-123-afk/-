@@ -49,6 +49,17 @@ import {
   YOUTH_CLOSING_APPENDICES_MAP,
   YOUTH_EXTENDED_BATTERY_MAP,
 } from '../data/youthChapterRegistry.ts';
+import {
+  ADULT_90_DAY_IMPLEMENTATION_INTENTIONS,
+  ADULT_CHAPTER_ENRICHMENTS,
+  ADULT_CLOSING_APPENDICES_MAP,
+  ADULT_EXTENDED_BATTERY_MAP,
+  ADULT_STANDALONE_BULLYING_MODULE,
+  buildAdult7SectionChapter,
+  computeAdultOlderBookReport,
+  getCohortChapterModules,
+  isAdultOrOlderCohort,
+} from '../data/adultOlderRegistry.ts';
 import { renderYouthAdultIllustrationSvg } from './youthAdultIllustrations.ts';
 import { computeExtendedScoring } from './extendedScoring.ts';
 import type {
@@ -177,6 +188,7 @@ export function buildCompactPrintHtml(params: {
   const isAdolescent = demographics?.ageCohort === 'adolescent';
   const isYouthOrAdult = isYouthOrAdultCohort(demographics?.ageCohort);
   const isYouth = isYouthCohort(demographics?.ageCohort);
+  const isAdultOrOlder = isAdultOrOlderCohort(demographics?.ageCohort);
   const bullyingAudience: BullyingAudience | null =
     demographics?.ageCohort === 'child' || demographics?.ageCohort === 'adolescent'
       ? demographics.ageCohort
@@ -260,6 +272,24 @@ export function buildCompactPrintHtml(params: {
   const youthEditionTocLine = isYouth
     ? `\n      <li class="toc-item toc-supp"><span><strong>${escapeHtml(isEn ? 'Dedicated Youth Edition:' : 'نسخة الشباب المستقلة:')}</strong> ${escapeHtml(isEn ? `Chapters 0–9 (${YOUTH_CHAPTER_MODULES.length} Modules · 60 Items · 0–4 Scale)` : `الفصول 0–9 (${YOUTH_CHAPTER_MODULES.length} فصول · 60 بنداً · مقياس 0–4)`)}</span><span class="toc-page">Y0</span></li>`
     : '';
+  const adultOlderTocLine =
+    isAdultOrOlder && demographics && isAdultOrOlderCohort(demographics.ageCohort)
+      ? (() => {
+          const isOlder = demographics.ageCohort === 'older_adult';
+          const mods = getCohortChapterModules(demographics.ageCohort);
+          const label = isOlder
+            ? isEn
+              ? 'Dedicated Older Adult Edition (60+):'
+              : 'نسخة كبار السن المستقلة (60+):'
+            : isEn
+              ? 'Dedicated Adult Edition (26–59):'
+              : 'نسخة الراشدين المستقلة (26–59):';
+          const detail = isEn
+            ? `Chapters 0–9 (${mods.length} Modules · 60 Items · 95% CI & DOIs)`
+            : `الفصول 0–9 (${mods.length} فصول · 60 بنداً · فترة ثقة 95% ومراجع)`;
+          return `\n      <li class="toc-item toc-supp"><span><strong>${escapeHtml(label)}</strong> ${escapeHtml(detail)}</span><span class="toc-page">${isOlder ? 'OA0' : 'A0'}</span></li>`;
+        })()
+      : '';
 
   const tocItems = isChild
     ? [
@@ -831,6 +861,100 @@ export function buildCompactPrintHtml(params: {
       })()
     : '';
 
+  const adultOlderEditionHtml =
+    isAdultOrOlder && demographics && isAdultOrOlderCohort(demographics.ageCohort)
+      ? (() => {
+          const cohortId = demographics.ageCohort;
+          const isOlder = cohortId === 'older_adult';
+          const ext = computeExtendedScoring(answers, {}, demographics);
+          const report = computeAdultOlderBookReport({
+            cohort: cohortId,
+            answers,
+            sex: demographics.sex,
+            validitySummary: ext.validitySummary,
+          });
+          const cohortModules = getCohortChapterModules(cohortId);
+          const compassSvg = renderYouthAdultIllustrationSvg('youth_career_compass', lang, 'child-svg');
+          const boundsSvg = renderYouthAdultIllustrationSvg('youth_boundaries_balance', lang, 'child-svg');
+          const chapterRows = report.chapterScores
+            .map((cs) => {
+              const mod = cohortModules[cs.chapterNumber];
+              const pct = cs.overallScore100 ?? 0;
+              const fillColor = pct >= 67 ? '#1b6b52' : pct >= 34 ? '#c9a35f' : '#c8643c';
+              const ciLabel = cs.ci95
+                ? ` · 95% CI [${cs.ci95.lower}–${cs.ci95.upper}] (SEM ${cs.ci95.sem})`
+                : '';
+              const refNote = cs.supportGuidePage
+                ? `<div style="margin-top:2px;font-size:8pt;color:#b88b4a;"><strong>${escapeHtml(isEn ? `Safety Referral: Licensed Support Guide (p. ${cs.supportGuidePage})` : `إحالة أمان: دليل الدعم المختص (ص ${cs.supportGuidePage})`)}</strong></div>`
+                : '';
+              const adultMetaHtml = !isOlder
+                ? (() => {
+                    const enrich = ADULT_CHAPTER_ENRICHMENTS[cs.chapterId];
+                    const seven = buildAdult7SectionChapter(cs.chapterId, fullName, demographics.sex);
+                    if (!enrich) return '';
+                    return `<div style="margin-top:4px;font-size:8pt;color:#4a5f5b;line-height:1.45;"><div><strong>${escapeHtml(isEn ? '7 Sections (20 pp.):' : 'الهيكل السباعي (20 صفحة):')}</strong> ${seven.sections.map((sec) => `${sec.sectionNumber}. ${escapeHtml(sec.title[lang])} (${sec.pageCount})`).join(' · ')}</div><div style="margin-top:2px;"><strong>${escapeHtml(isEn ? 'No-Merge Rule:' : 'ضابط عدم الدمج:')}</strong> ${escapeHtml(enrich.noMergeRule[lang])}</div><div style="margin-top:2px;font-style:italic;color:#1f3a3d;">“${escapeHtml(enrich.featuredQuote[lang])}”</div><div style="margin-top:2px;color:#1b6b52;"><strong>${escapeHtml(isEn ? 'Reflective Prompt:' : 'سؤال التأمل:')}</strong> ${escapeHtml(enrich.reflectivePrompt[lang])}</div></div>`;
+                  })()
+                : '';
+              return `<div class="axis-row" style="break-inside:avoid;page-break-inside:avoid;"><div class="axis-meta"><span><strong>${cs.chapterNumber}.</strong> ${escapeHtml(mod?.title[lang] ?? cs.chapterId)} <span style="font-size:8pt;color:#4a5f5b;">(${escapeHtml(cs.instrumentCode)})</span></span><span class="bidi-num" dir="ltr">${cs.overallScore100 !== null ? `${cs.overallScore100}%${escapeHtml(ciLabel)}` : '—'}</span></div><div class="axis-track"><div class="axis-fill" style="width:${pct}%;background:${fillColor}"></div></div><p class="sub-note">${escapeHtml(cs.evaluationHeadline[lang])} — ${escapeHtml(cs.consistencyNote[lang])}</p>${refNote}${adultMetaHtml}</div>`;
+            })
+            .join('');
+          const balanceHtml =
+            report.profileBalance.mean !== null
+              ? `<p style="margin:6px 0 0;font-size:9pt;"><strong>${escapeHtml(isEn ? 'Profile Balance Index:' : 'مؤشر توازن الملف:')}</strong> <span class="bidi-num" dir="ltr">${isEn ? 'Mean' : 'المتوسط'} ${report.profileBalance.mean}% · ${isEn ? 'Spread' : 'المدى'} ${report.profileBalance.spread ?? 0} · SD ${report.profileBalance.sd ?? 0}</span></p>`
+              : '';
+          const strengthsHtml = report.top3Strengths.length
+            ? `<p style="margin:4px 0 0;font-size:9pt;"><strong>${escapeHtml(isEn ? 'Top 3 Strengths:' : 'أبرز 3 نقاط قوة:')}</strong> ${report.top3Strengths.map((s) => `${escapeHtml(s.label[lang])} (${s.score100}%)`).join(' · ')}</p>`
+            : '';
+          const growthHtml = report.growthPriorities.length
+            ? `<p style="margin:4px 0 0;font-size:9pt;"><strong>${escapeHtml(isEn ? 'Growth Priorities:' : 'أبرز أولويات الرعاية والنمو:')}</strong> ${report.growthPriorities.map((s) => `${escapeHtml(s.label[lang])} (${s.score100}%)`).join(' · ')}</p>`
+            : '';
+          const bibRows = report.bibliography
+            .map(
+              (spec) =>
+                `<div style="break-inside:avoid;page-break-inside:avoid;margin-top:6px;padding:6px 8px;border:1px solid #d8e0dc;background:#fafbf9;font-size:8pt;line-height:1.45;"><div><strong>${isEn ? `Ch. ${spec.chapterNumber}` : `الفصل ${spec.chapterNumber}`} — ${escapeHtml(spec.instrumentCode)}:</strong> ${escapeHtml(spec.fullName[lang])}</div><div style="color:#4a5f5b;">${escapeHtml(spec.primaryCitation)}${spec.doi ? ` · DOI: ${escapeHtml(spec.doi)}` : ''}</div><div style="color:#1f3a3d;">${escapeHtml(spec.nonDiagnosticDisclaimer[lang])}</div></div>`,
+            )
+            .join('');
+          const adultExtrasHtml = !isOlder
+            ? `<div class="child-card" style="break-inside:avoid;page-break-inside:avoid;margin-top:10px;padding:8px 10px;border:1px solid #d8e0dc;background:#fafbf9;font-size:8.5pt;"><strong>${escapeHtml(isEn ? 'Extended Battery Integration (Part 4 — EC–DS · 60 Items):' : 'دمج البطارية الموسّعة للراشدين (الباب الرابع — EC–DS · 60 بنداً):')}</strong><div style="margin-top:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;">${ADULT_EXTENDED_BATTERY_MAP.map((ax) => `<div><strong>${escapeHtml(ax.code)}:</strong> ${escapeHtml(ax.label[lang])} — <span style="color:#4a5f5b;">${escapeHtml(ax.adultSignificance[lang])}</span></div>`).join('')}</div></div><div class="child-card" style="break-inside:avoid;page-break-inside:avoid;margin-top:8px;padding:8px 10px;border:1px solid #d8e0dc;background:#f4f7f5;font-size:8.5pt;"><strong>${escapeHtml(isEn ? '90-Day Implementation Intentions Plan (pp. 193–195):' : 'خطة 90 يوماً بنمط النوايا التنفيذية (ص 193–195):')}</strong>${ADULT_90_DAY_IMPLEMENTATION_INTENTIONS.map((p) => `<div style="margin-top:3px;"><strong>${escapeHtml(p.pillar[lang])}:</strong> ${escapeHtml(p.ifThenRule[lang])}</div>`).join('')}</div><div class="child-card" style="break-inside:avoid;page-break-inside:avoid;margin-top:8px;padding:8px 10px;border:1px solid #d8e0dc;background:#fafbf9;font-size:8.5pt;"><strong>${escapeHtml(isEn ? 'Closing & Appendices Map (pp. 191–200):' : 'خريطة الخاتمة والملاحق الختامية (ص 191–200):')}</strong>${ADULT_CLOSING_APPENDICES_MAP.map((sec) => `<div style="margin-top:2px;"><strong>${escapeHtml(sec.pages)} — ${escapeHtml(sec.title[lang])}:</strong> ${escapeHtml(sec.summary[lang])}</div>`).join('')}</div><div class="child-card" style="break-inside:avoid;page-break-inside:avoid;margin-top:8px;padding:8px 10px;border:1px solid #d9b2b8;background:#fcf3f4;font-size:8.5pt;color:#542229;"><strong>${escapeHtml(ADULT_STANDALONE_BULLYING_MODULE.title[lang])}</strong><div style="margin-top:3px;">${escapeHtml(ADULT_STANDALONE_BULLYING_MODULE.safetyMessage[lang])}</div><ul style="margin:4px 0 0;padding-inline-start:16px;">${ADULT_STANDALONE_BULLYING_MODULE.documentationSteps.map((st) => `<li>${escapeHtml(st[lang])}</li>`).join('')}</ul></div>`
+            : '';
+          const badgeTitle = isOlder
+            ? isEn
+              ? 'Dedicated Older Adult Edition (60+ · 0–4 Scale)'
+              : 'نسخة كبار السن المستقلة (60+ · مقياس 0–4)'
+            : isEn
+              ? 'Dedicated Adult Edition (26–59 · 0–4 Scale)'
+              : 'نسخة الراشدين المستقلة (26–59 · مقياس 0–4)';
+          const subTitle = isEn
+            ? '60 original bilingual items normalized 0–100 with Classical Test Theory 95% confidence intervals (score ± 1.96 × SEM) and uniform cross-sex scoring.'
+            : '60 بنداً أصلياً ثنائي اللغة بتطبيع 0–100 مع فترات ثقة 95% وفق نظرية الاختبار الكلاسيكية (الدرجة ± 1.96 × SEM) وتصحيح موحّد بين الجنسين.';
+          return `
+  <section class="page-break child-chapter-section">
+    ${watermarkSvg}
+    <div class="chapter-header">
+      <span class="chapter-num">${escapeHtml(badgeTitle)}</span>
+      <h2 class="chapter-title">${escapeHtml(isEn ? 'Chapters 0–9 Normalized Report (0–100 & 95% CI)' : 'تقرير الفصول 0–9 الموحّد (0–100 وفترة ثقة 95%)')}</h2>
+      <p class="chapter-subtitle">${escapeHtml(subTitle)}</p>
+    </div>
+    <div class="svg-pair-row">
+      <div class="child-illustration-box compact">${compassSvg}</div>
+      <div class="child-illustration-box compact">${boundsSvg}</div>
+    </div>
+    <div class="child-card" style="break-inside:avoid;page-break-inside:avoid;">
+      <p><strong>${escapeHtml(isEn ? 'Chapter 0 Status:' : 'حالة الفصل 0:')}</strong> ${escapeHtml(report.chapter0Status.label[lang])} — ${escapeHtml(report.chapter0Status.note[lang])}</p>
+      ${balanceHtml}
+      ${strengthsHtml}
+      ${growthHtml}
+    </div>
+    <div class="axis-list">${chapterRows}</div>
+    ${adultExtrasHtml}
+    <div class="child-card" style="break-inside:avoid;page-break-inside:avoid;margin-top:10px;padding:8px 10px;border:1px solid #d8e0dc;background:#f4f7f5;font-size:8.5pt;">
+      <strong>${escapeHtml(isEn ? 'Peer-Reviewed Psychometric References (pp. 196–197):' : 'المراجع العلمية المحكمة والاعتمادية (ص 196–197):')}</strong>
+      ${bibRows}
+    </div>
+  </section>`;
+        })()
+      : '';
+
   const youthAdultSupplementHtml =
     isYouthOrAdult && demographics && isYouthOrAdultCohort(demographics.ageCohort)
       ? (() => {
@@ -1197,7 +1321,7 @@ export function buildCompactPrintHtml(params: {
     <h2 class="toc-title">${escapeHtml(tocTitle)}</h2>
     <ul class="toc-list">
 ${tocItems}
-      <li class="toc-item"><span><strong>${isEn ? 'Practical Addendum:' : 'ملحق تطبيقي:'}</strong> ${isChild ? (isEn ? '7-Day Fun Card' : 'بطاقة مغامرات 7 أيام') : isEn ? '7-Day Action Card' : 'بطاقة الـ 7 أيام'}</span><span class="toc-page">${isChild ? '16' : '9'}</span></li>${teenBodyTocLine}${bullyingTocLine}${youthAdultTocLine}${youthEditionTocLine}
+      <li class="toc-item"><span><strong>${isEn ? 'Practical Addendum:' : 'ملحق تطبيقي:'}</strong> ${isChild ? (isEn ? '7-Day Fun Card' : 'بطاقة مغامرات 7 أيام') : isEn ? '7-Day Action Card' : 'بطاقة الـ 7 أيام'}</span><span class="toc-page">${isChild ? '16' : '9'}</span></li>${teenBodyTocLine}${bullyingTocLine}${youthAdultTocLine}${youthEditionTocLine}${adultOlderTocLine}
     </ul>
     <div class="disclaimer-box">
       <strong>${escapeHtml(disclaimerTitle)}</strong> ${disclaimerBody}<br />
@@ -1238,6 +1362,7 @@ ${teenBodySupplementHtml}
 ${bullyingSupplementHtml}
 ${youthAdultSupplementHtml}
 ${youthEditionHtml}
+${adultOlderEditionHtml}
   </main>
 </body>
 </html>`;

@@ -54,6 +54,10 @@ import {
   MICRO_EXERCISES,
 } from '../data/selfDialoguesLibrary';
 import { getBandLabel } from '../utils/scoring';
+import {
+  getCohortChapterModules,
+  isAdultOrOlderCohort,
+} from '../data/adultOlderRegistry';
 import { ChildIllustrationCard } from './ChildIllustrationCard';
 import { TeenIllustrationCard } from './TeenIllustrationCard';
 import {
@@ -567,6 +571,28 @@ export function BookPageRenderer({
               </div>
             </div>
           )}
+
+          {isAdultOrOlderCohort(demographics?.ageCohort) && (() => {
+            const cohortModules = getCohortChapterModules(demographics.ageCohort);
+            const isOlder = demographics.ageCohort === 'older_adult';
+            return (
+              <div className="rounded-xl border border-[#1f3a3d]/25 bg-[#f4f7f5] px-3.5 py-2.5 text-[11px] leading-5 text-[#1f3a3d] space-y-1.5 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+                <div className="font-bold text-[#1b6b52]">
+                  {lang === 'ar'
+                    ? `خريطة نسخة ${isOlder ? 'كبار السن (60+)' : 'الراشدين (26–59)'} المستقلة (${cohortModules.length} فصول: 0–9 · مقياس 0–4 · فترة ثقة 95%):`
+                    : `Dedicated ${isOlder ? 'Older Adult (60+)' : 'Adult (26–59)'} Edition Map (${cohortModules.length} Chapters: 0–9 · 0–4 Scale · 95% CI):`}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-2 gap-y-0.5 text-[9.5px] text-[#3e4c4e]">
+                  {cohortModules.map((m) => (
+                    <span key={m.chapterId} className="truncate">
+                      <strong className="text-[#1f3a3d]">{m.chapterNumber}.</strong>{' '}
+                      {m.title[lang]}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
 
           {demographics && (
             <div className="rounded-lg border border-lapis/25 bg-lapis-soft/55 px-3 py-2 text-[11px] leading-5 text-ink">

@@ -31,7 +31,7 @@ export const UI_STRINGS = {
     sectionBookKicker: 'الإصدار الشخصي المدفوع · $10',
     sectionBookTitle: 'كتابك المخصّص من 200 صفحة باسمك وعبارتك الخاصة',
     sectionBookDesc:
-      'الكتاب الكامل خدمة مدفوعة بقيمة 10 دولار أمريكي فقط. بعد إتمام الاختبارات يمكنك معاينة الغلاف والفهرس، ثم إرسال طلبك عبر واتساب ليتم تأكيد الدفع ومراجعة دقة واكتمال الكتاب يدوياً قبل تسليمه إليك عبر البريد الإلكتروني أو واتساب.',
+      'الكتاب الكامل خدمة مدفوعة بقيمة 10 دولار أمريكي، ولا يتم الحصول على نسخة كاملة منه إلا بعد التواصل عبر الرقم ‎+962 77 079 5947 أو البريد الإلكتروني one497303@gmail.com ومن ثم تأكيد الدفع ومراجعة دقة واكتمال الكتاب يدوياً قبل تسليمه إليك.',
     openChapter: 'افتح الفصل',
     continueChapter: 'أكمل الاختبار',
     viewAnalysis: 'عرض التحليل',
@@ -62,7 +62,7 @@ export const UI_STRINGS = {
     referencesHeading: 'المراجع والأبحاث المساندة',
     privacyHeading: 'خصوصيتك ومراجعة الجودة',
     privacyBody:
-      'تُحفظ جميع إجاباتك وكتاباتك الشخصية محلياً داخل متصفحك فقط ولا تُرسل تلقائياً لأي خادم. عند طلب النسخة الكاملة (10 دولار) عبر واتساب، نتحقق من الدفع ونراجع اكتمال الكتاب ودقّته قبل إرساله إليك شخصياً عبر البريد الإلكتروني أو واتساب.',
+      'تُحفظ جميع إجاباتك وكتاباتك الشخصية محلياً داخل متصفحك فقط ولا تُرسل تلقائياً لأي خادم. لا تُسلَّم النسخة الكاملة (10 دولار) إلا بعد التواصل عبر الرقم ‎+962 77 079 5947 أو البريد الإلكتروني one497303@gmail.com ومن ثم تأكيد الدفع ومراجعة اكتمال الكتاب ودقّته قبل إرساله إليك شخصياً.',
     bookStudioTitle: 'معاينة وطلب كتابك الشخصي (200 صفحة)',
     bookPriceLabel: '$10 USD',
     bookNameLabel: 'الاسم على الغلاف (اختياري — اسم مستعار أو رمز قارئ)',
@@ -79,7 +79,7 @@ export const UI_STRINGS = {
     ofTotal: 'من',
     orderSectionTitle: 'اطلب نسختك الكاملة من الكتاب (200 صفحة) — $10',
     orderSectionDesc:
-      'الخدمة مدفوعة بقيمة 10 دولار أمريكي. يتم التواصل عبر واتساب على الرقم ‎+962 77 079 5947 لتأكيد الدفع ومراجعة دقة واكتمال الكتاب قبل تسليمه إليك عبر البريد الإلكتروني أو واتساب.',
+      'الخدمة مدفوعة بقيمة 10 دولار أمريكي. لا يمكن الحصول على نسخة كاملة من الكتاب إلا بعد التواصل على الرقم ‎+962 77 079 5947 (واتساب/هاتف) أو البريد الإلكتروني one497303@gmail.com ومن ثم تأكيد الدفع ومراجعة دقة واكتمال الكتاب قبل تسليمه إليك.',
     deliveryMethodLabel: 'طريقة الاستلام المفضلة بعد تأكيد الدفع',
     deliveryWhatsApp: 'عبر واتساب',
     deliveryEmail: 'عبر البريد الإلكتروني',
@@ -88,14 +88,14 @@ export const UI_STRINGS = {
     contactWhatsAppPlaceholder: 'مثال: +9627xxxxxxxx',
     contactEmailPlaceholder: 'name@example.com',
     orderConsentLabel:
-      'أفهم أن النسخة الكاملة من الكتاب مدفوعة ($10) وتُسلَّم عبر البريد الإلكتروني أو واتساب بعد تأكيد الدفع ومراجعة اكتمال الكتاب، وأوافق على تجهيز رسالة الطلب عبر واتساب.',
+      'أفهم أنه لا يتم الحصول على نسخة كاملة من الكتاب ($10) إلا بعد التواصل عبر الرقم ‎+962 77 079 5947 أو البريد الإلكتروني one497303@gmail.com ومن ثم تأكيد الدفع ومراجعة اكتمال الكتاب، وأوافق على تجهيز بيانات الطلب.',
     sendWhatsAppOrderBtn: 'إرسال طلب الكتاب عبر واتساب ($10)',
     copyOrderBtn: 'نسخ تفاصيل الطلب',
     copiedOrderLabel: 'تم نسخ تفاصيل الطلب',
     lockedPageBadge: 'ضمن النسخة الكاملة · $10',
     lockedPageTitle: 'هذه الصفحة متاحة ضمن الكتاب الكامل',
     lockedPageDesc:
-      'يمكنك معاينة الغلاف والإهداء والفهرس وبدايات الفصول مجاناً. لتسلّم الكتاب الكامل من 200 صفحة بعد تأكيد الدفع ومراجعة الدقة والاكتمال، أرسل طلبك عبر واتساب.',
+      'يمكنك معاينة الغلاف والإهداء والفهرس وبدايات الفصول مجاناً. لا يتم الحصول على نسخة كاملة من الكتاب (200 صفحة) إلا بعد التواصل عبر الرقم ‎+962 77 079 5947 أو البريد الإلكتروني one497303@gmail.com ومن ثم تأكيد الدفع ($10) في بوابة الطلب.',
     goToOrderBtn: 'الانتقال إلى طلب الكتاب ($10)',
     journeyTitle: 'رحلة تشكّل الذات والوقفة الآمنة',
     journeySubtitle:
@@ -138,7 +138,7 @@ export const UI_STRINGS = {
     sectionBookKicker: 'Paid Personal Edition · $10',
     sectionBookTitle: 'Your 200-page book with your name and bespoke epigraph',
     sectionBookDesc:
-      'The complete 200-page monograph is $10 USD. Preview your cover, dedication, and table of contents freely, then send your request on WhatsApp so payment can be confirmed and your book reviewed for accuracy and completeness before delivery via Email or WhatsApp.',
+      'The complete 200-page monograph is $10 USD. No full copy of the book is released until after you contact us at +962 77 079 5947 (WhatsApp/phone) or one497303@gmail.com, confirm payment, and complete manual quality review before delivery.',
     openChapter: 'Open Chapter',
     continueChapter: 'Continue',
     viewAnalysis: 'View Analysis',
@@ -169,7 +169,7 @@ export const UI_STRINGS = {
     referencesHeading: 'Research & Citations',
     privacyHeading: 'Local Privacy & Quality Review',
     privacyBody:
-      'All answers and personal journal notes stay exclusively in your browser storage and are never sent automatically. When you request the full 200-page edition ($10) on WhatsApp, payment is confirmed and your book is carefully verified before delivery via Email or WhatsApp.',
+      'All answers and personal journal notes stay exclusively in your browser storage and are never sent automatically. No full 200-page edition ($10) is released until after contacting us at +962 77 079 5947 or one497303@gmail.com, confirming payment, and completing quality review before personal delivery.',
     bookStudioTitle: 'Preview & Order Your Book (200 Pages)',
     bookPriceLabel: '$10 USD',
     bookNameLabel: 'Cover Name (Optional — Nickname or Reader Code)',
@@ -186,7 +186,7 @@ export const UI_STRINGS = {
     ofTotal: 'of',
     orderSectionTitle: 'Order Your Complete 200-Page Book — $10',
     orderSectionDesc:
-      'This is a paid service ($10 USD). Contact via WhatsApp at +962 77 079 5947 to confirm payment and complete manual quality verification before we deliver your finished PDF via Email or WhatsApp.',
+      'This is a paid service ($10 USD). No full copy of the book can be obtained until after contacting us via phone/WhatsApp at +962 77 079 5947 or email at one497303@gmail.com and confirming payment before manual quality review and delivery.',
     deliveryMethodLabel: 'Preferred delivery method after confirmation',
     deliveryWhatsApp: 'WhatsApp',
     deliveryEmail: 'Email',
@@ -195,14 +195,14 @@ export const UI_STRINGS = {
     contactWhatsAppPlaceholder: 'e.g., +9627xxxxxxxx',
     contactEmailPlaceholder: 'name@example.com',
     orderConsentLabel:
-      'I understand the full 200-page book is $10 USD and delivered via Email or WhatsApp after payment confirmation and quality review, and I agree to prepare this WhatsApp order message.',
+      'I understand that no full copy of the book ($10 USD) is released until after contacting +962 77 079 5947 or one497303@gmail.com, confirming payment, and completing quality review, and I agree to prepare this order request.',
     sendWhatsAppOrderBtn: 'Send Book Order via WhatsApp ($10)',
     copyOrderBtn: 'Copy Order Details',
     copiedOrderLabel: 'Order details copied',
     lockedPageBadge: 'Full Edition · $10',
     lockedPageTitle: 'Included in the Complete 200-Page Book',
     lockedPageDesc:
-      'Preview the cover, dedication, table of contents, and chapter openers freely. Request the complete verified 200-page edition ($10) via WhatsApp to receive it by Email or WhatsApp.',
+      'Preview the cover, dedication, table of contents, and chapter openers freely. No full 200-page copy is issued until after you contact us at +962 77 079 5947 or one497303@gmail.com and confirm payment ($10 USD) in the Order Gate.',
     goToOrderBtn: 'Go to Order Section ($10)',
     journeyTitle: 'Developmental Journey & Calm Sanctuary',
     journeySubtitle:

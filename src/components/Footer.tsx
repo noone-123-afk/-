@@ -73,7 +73,7 @@ export function Footer({ lang, onNavigate }: FooterProps) {
               ? '© اكتشف ذاتك — بياناتك محفوظة محلياً في متصفحك فقط · الكتاب الكامل (200 صفحة): $10.'
               : '© Discover Yourself — Reflections stay local in your browser · Full 200-page book: $10.'}
           </span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <a
               href="https://wa.me/962770795947"
               target="_blank"
@@ -82,6 +82,14 @@ export function Footer({ lang, onNavigate }: FooterProps) {
               dir="ltr"
             >
               WhatsApp: +962 77 079 5947
+            </a>
+            <span aria-hidden="true" className="text-rule-strong">·</span>
+            <a
+              href="mailto:one497303@gmail.com"
+              className="text-lapis hover:underline"
+              dir="ltr"
+            >
+              one497303@gmail.com
             </a>
             <span aria-hidden="true" className="text-rule-strong">·</span>
             <button

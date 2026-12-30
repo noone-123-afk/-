@@ -9,6 +9,7 @@ import {
   Download,
   Loader2,
   Lock,
+  Mail,
   MessageCircle,
   RefreshCw,
   Send,
@@ -56,6 +57,8 @@ import type {
 } from '../types/platform';
 
 const OWNER_WHATSAPP_NUMBER = '962770795947';
+const OWNER_DISPLAY_PHONE = '+962 77 079 5947';
+const OWNER_EMAIL = 'one497303@gmail.com';
 const BOOK_PRICE_USD = 10;
 
 interface BookViewProps {
@@ -315,6 +318,13 @@ export function BookView({
   const whatsAppHref = `https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encodeURIComponent(
     orderSummaryText,
   )}`;
+  const emailSubject =
+    lang === 'ar'
+      ? `طلب كتاب «اكتشف ذاتك» وتأكيد الدفع ($10) — ${orderRefCode}`
+      : `Discover Yourself Book Order & Payment Confirmation ($10) — ${orderRefCode}`;
+  const emailHref = `mailto:${OWNER_EMAIL}?subject=${encodeURIComponent(
+    emailSubject,
+  )}&body=${encodeURIComponent(orderSummaryText)}`;
 
   const canSendOrder =
     coverNameValidation.ok && contactInfo.trim().length > 0 && orderConsent;
@@ -411,8 +421,8 @@ export function BookView({
           orderRef: data.orderRef ?? orderRefCode,
           message:
             lang === 'ar'
-              ? `تم إرسال نسختك المخصّصة ورقم تواصلك تلقائياً إلى بريد المالك وحُفظت في صندوق الطلبات برقم (${data.orderRef ?? orderRefCode}). اضغط الآن على زر واتساب للاتفاق على دفع $10.`
-              : `Your personalized book and contact details were emailed to the owner and saved in the owner inbox (Ref: ${data.orderRef ?? orderRefCode}). Open WhatsApp now to agree on the $10 payment.`,
+              ? `تم إرسال بيانات طلبك إلى المالك وحُفظت برقم (${data.orderRef ?? orderRefCode}). لا تُسلَّم النسخة الكاملة إلا بعد التواصل عبر الرقم ‎${OWNER_DISPLAY_PHONE} أو البريد ${OWNER_EMAIL} وتأكيد دفع $10.`
+              : `Your order request was emailed to the owner and saved (Ref: ${data.orderRef ?? orderRefCode}). No full copy is released until after contacting ${OWNER_DISPLAY_PHONE} or ${OWNER_EMAIL} and confirming the $10 payment.`,
         });
       } else {
         setOrderSubmitResult({
@@ -421,8 +431,8 @@ export function BookView({
           orderRef: data.orderRef ?? orderRefCode,
           message:
             lang === 'ar'
-              ? `تم حفظ طلبك برقم (${data.orderRef ?? orderRefCode}) في صندوق المالك وتضمين رابط الكتاب المباشر في رسالة واتساب (إشعار البريد غير متاح حالياً). اضغط الآن على زر «2. فتح واتساب» لإرسال الرابط للمالك والاتفاق على دفع $10.`
-              : `Your order (${data.orderRef ?? orderRefCode}) is saved in the owner inbox and your direct book link is embedded in the WhatsApp message (email alert unavailable right now). Click "2. Open WhatsApp" to send it to the owner and agree on the $10 payment.`,
+              ? `تم حفظ طلبك برقم (${data.orderRef ?? orderRefCode}) في صندوق المالك (إشعار البريد غير متاح حالياً). تواصل الآن عبر الرقم ‎${OWNER_DISPLAY_PHONE} أو البريد ${OWNER_EMAIL} لتأكيد دفع $10 قبل استلام النسخة الكاملة.`
+              : `Your order (${data.orderRef ?? orderRefCode}) is saved in the owner inbox (email alert unavailable right now). Contact ${OWNER_DISPLAY_PHONE} or ${OWNER_EMAIL} now to confirm the $10 payment before receiving your full copy.`,
         });
       }
     } catch {
@@ -1105,12 +1115,17 @@ export function BookView({
                   <p className="text-sm leading-relaxed text-ink-muted">
                     {s.lockedPageDesc}
                   </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-ink-subtle" dir="ltr">
+                    <span>{OWNER_DISPLAY_PHONE}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{OWNER_EMAIL}</span>
+                  </div>
                   <button
                     type="button"
                     onClick={scrollToOrder}
                     className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-lapis hover:bg-lapis-hover rounded-md transition-colors cursor-pointer"
                   >
-                    <MessageCircle className="w-4 h-4" />
+                    <Lock className="w-4 h-4" />
                     <span>{s.goToOrderBtn}</span>
                   </button>
                 </div>
@@ -1155,10 +1170,33 @@ export function BookView({
             <div className="font-editorial text-3xl font-bold text-lapis tabular-nums">
               $10
             </div>
-            <div className="text-xs text-ink-subtle tabular-nums" dir="ltr">
-              +962 77 079 5947
-            </div>
+            <a
+              href={`https://wa.me/${OWNER_WHATSAPP_NUMBER}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block text-xs text-lapis hover:underline tabular-nums"
+              dir="ltr"
+            >
+              {OWNER_DISPLAY_PHONE}
+            </a>
+            <a
+              href={`mailto:${OWNER_EMAIL}`}
+              className="block text-xs text-lapis hover:underline"
+              dir="ltr"
+            >
+              {OWNER_EMAIL}
+            </a>
           </div>
+        </div>
+
+        {/* Explicit Payment-Confirmation Gate Notice */}
+        <div className="rounded-xl border border-bronze/40 bg-bronze-soft/40 px-4 py-3.5 flex items-start gap-3 text-xs leading-relaxed text-ink">
+          <Lock className="w-4 h-4 text-bronze shrink-0 mt-0.5" />
+          <p>
+            {lang === 'ar'
+              ? `تنبيه مهم: لا يتم الحصول على أو تسليم أي نسخة كاملة من الكتاب (200 صفحة) إلا بعد التواصل المباشر على الرقم ‎${OWNER_DISPLAY_PHONE} (واتساب أو هاتف) أو عبر البريد الإلكتروني ${OWNER_EMAIL}، ومن ثم تأكيد دفع القيمة ($10) ومراجعة اكتمال الكتاب.`
+              : `Important: No full copy of the 200-page book can be obtained or delivered until after contacting ${OWNER_DISPLAY_PHONE} (WhatsApp or phone) or ${OWNER_EMAIL}, confirming the $10 USD payment, and completing quality review.`}
+          </p>
         </div>
 
         {/* Two clear reasons explained cleanly */}
@@ -1166,13 +1204,13 @@ export function BookView({
           <div className="space-y-1 border-b md:border-b-0 md:border-e border-rule pb-4 md:pb-0 md:pe-6">
             <div className="font-semibold text-ink">
               {lang === 'ar'
-                ? '1. تأكيد الدفع والاستلام الشخصي'
-                : '1. Manual Payment Confirmation'}
+                ? '1. التواصل وتأكيد الدفع قبل التسليم'
+                : '1. Contact & Payment Confirmation Before Delivery'}
             </div>
             <p className="text-xs leading-relaxed text-ink-muted">
               {lang === 'ar'
-                ? 'تتواصل معنا مباشرة عبر واتساب لتأكيد دفع قيمة الكتاب (10 دولار)، ثم نُرسل لك نسختك عبر البريد الإلكتروني أو واتساب حسب اختيارك.'
-                : 'Message us on WhatsApp to confirm the $10 fee, then receive your finished PDF by Email or WhatsApp as preferred.'}
+                ? `تتواصل معنا مباشرة على الرقم ‎${OWNER_DISPLAY_PHONE} (واتساب/هاتف) أو البريد ${OWNER_EMAIL} لتأكيد دفع قيمة الكتاب (10 دولار)، وبعد التأكيد فقط نُرسل لك نسختك الكاملة.`
+                : `Contact us directly at ${OWNER_DISPLAY_PHONE} (WhatsApp/phone) or ${OWNER_EMAIL} to confirm the $10 fee. Only after payment is confirmed do we release and deliver your complete book.`}
             </p>
           </div>
           <div className="space-y-1">
@@ -1328,12 +1366,12 @@ export function BookView({
               done: false,
               title:
                 lang === 'ar'
-                  ? 'إرسال وصل الدفع ($10) والاستلام'
-                  : 'Send Payment Receipt ($10) & Receive',
+                  ? 'التواصل وتأكيد الدفع ($10) قبل التسليم'
+                  : 'Contact & Confirm Payment ($10)',
               desc:
                 lang === 'ar'
-                  ? 'تواصل عبر واتساب لإرسال وصل دفع الـ $10، وفور التأكيد يصلك كتابك بالطريقة التي اخترتها (واتساب أو بريد إلكتروني).'
-                  : 'Share your $10 payment receipt on WhatsApp; once confirmed, your book is sent via your chosen method (WhatsApp or Email).',
+                  ? `تواصل عبر الرقم ‎${OWNER_DISPLAY_PHONE} أو البريد الإلكتروني ${OWNER_EMAIL} لإرسال وصل دفع الـ $10. لا تُسلَّم النسخة الكاملة إلا بعد تأكيد الدفع، ثم تصلك بالطريقة التي اخترتها.`
+                  : `Contact ${OWNER_DISPLAY_PHONE} or ${OWNER_EMAIL} to share your $10 payment confirmation. No full copy is issued until payment is confirmed, then it is sent via your chosen method.`,
             },
           ].map((item) => (
             <div
@@ -1409,36 +1447,63 @@ export function BookView({
           </button>
 
           {canSendOrder ? (
-            <a
-              href={whatsAppHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`inline-flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-md border transition-colors whitespace-nowrap ${
-                orderSubmitResult?.ok
-                  ? 'bg-sage text-white border-sage hover:opacity-95'
-                  : 'bg-card text-lapis border-lapis hover:bg-lapis-soft'
-              }`}
-            >
-              <MessageCircle className="w-4 h-4" />
-              <span>
-                {lang === 'ar'
-                  ? '2. فتح واتساب للاتفاق على الدفع ($10)'
-                  : '2. Open WhatsApp to Agree ($10)'}
-              </span>
-            </a>
+            <>
+              <a
+                href={whatsAppHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-md border transition-colors whitespace-nowrap ${
+                  orderSubmitResult?.ok
+                    ? 'bg-sage text-white border-sage hover:opacity-95'
+                    : 'bg-card text-lapis border-lapis hover:bg-lapis-soft'
+                }`}
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>
+                  {lang === 'ar'
+                    ? '2. تواصل عبر واتساب لتأكيد الدفع ($10)'
+                    : '2. WhatsApp to Confirm Payment ($10)'}
+                </span>
+              </a>
+              <a
+                href={emailHref}
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-md border border-lapis/50 bg-card text-lapis hover:bg-lapis-soft transition-colors whitespace-nowrap"
+              >
+                <Mail className="w-4 h-4" />
+                <span>
+                  {lang === 'ar'
+                    ? 'أو عبر البريد الإلكتروني'
+                    : 'Or Confirm via Email'}
+                </span>
+              </a>
+            </>
           ) : (
-            <button
-              type="button"
-              disabled
-              className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-md border border-rule bg-surface text-ink-subtle cursor-not-allowed whitespace-nowrap"
-            >
-              <MessageCircle className="w-4 h-4" />
-              <span>
-                {lang === 'ar'
-                  ? '2. فتح واتساب للاتفاق على الدفع ($10)'
-                  : '2. Open WhatsApp to Agree ($10)'}
-              </span>
-            </button>
+            <>
+              <button
+                type="button"
+                disabled
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-md border border-rule bg-surface text-ink-subtle cursor-not-allowed whitespace-nowrap"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>
+                  {lang === 'ar'
+                    ? '2. تواصل عبر واتساب لتأكيد الدفع ($10)'
+                    : '2. WhatsApp to Confirm Payment ($10)'}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-md border border-rule bg-surface text-ink-subtle cursor-not-allowed whitespace-nowrap"
+              >
+                <Mail className="w-4 h-4" />
+                <span>
+                  {lang === 'ar'
+                    ? 'أو عبر البريد الإلكتروني'
+                    : 'Or Confirm via Email'}
+                </span>
+              </button>
+            </>
           )}
 
           <button
@@ -1466,19 +1531,32 @@ export function BookView({
 
         <p className="text-xs text-ink-subtle leading-relaxed">
           {lang === 'ar'
-            ? 'لا حاجة لتنزيل أي ملف: عند إرسال الطلب يصل كتابك المخصّص ورقم تواصلك تلقائياً إلى المالك، ثم يرسله لك بعد الاتفاق على الدفع ($10). للاستفسار قبل الطلب: '
-            : 'No file download required: submitting sends your personalized book and contact number automatically to the owner, who forwards it to you after agreeing on payment ($10). Questions: '}
+            ? 'لا يتاح تنزيل نسخة كاملة من الكتاب تلقائياً: عند إرسال الطلب تُحفَظ بياناتك لدى المالك فقط، ولا تُسلَّم النسخة الكاملة إلا بعد التواصل عبر الرقم أو البريد الإلكتروني ومن ثم تأكيد الدفع ($10). للاستفسار وتأكيد الطلب: '
+            : 'No automatic full-book download is available: submitting sends your request to the owner only, and no full copy is released until after contacting via phone or email and confirming payment ($10 USD). Contact: '}
           <a
             href={`https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encodeURIComponent(
               lang === 'ar'
-                ? 'مرحباً، لديّ استفسار عن كتاب اكتشف ذاتك ($10).'
-                : 'Hello, I have a question about the Discover Yourself book ($10).',
+                ? 'مرحباً، لديّ استفسار عن كتاب اكتشف ذاتك وتأكيد الدفع ($10).'
+                : 'Hello, I have a question about the Discover Yourself book and payment confirmation ($10).',
             )}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-lapis hover:underline"
+            className="text-lapis hover:underline tabular-nums"
+            dir="ltr"
           >
-            {lang === 'ar' ? 'تواصل للاستفسار' : 'Ask on WhatsApp'}
+            {OWNER_DISPLAY_PHONE}
+          </a>
+          <span className="mx-1.5" aria-hidden="true">·</span>
+          <a
+            href={`mailto:${OWNER_EMAIL}?subject=${encodeURIComponent(
+              lang === 'ar'
+                ? 'استفسار عن كتاب اكتشف ذاتك ($10)'
+                : 'Question about Discover Yourself Book ($10)',
+            )}`}
+            className="text-lapis hover:underline"
+            dir="ltr"
+          >
+            {OWNER_EMAIL}
           </a>
         </p>
       </div>

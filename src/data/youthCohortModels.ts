@@ -14,6 +14,7 @@ import type {
   YouthSubscaleScore,
 } from '../types/platform.ts';
 import {
+  adaptArabicForSelectedGender,
   applyGenderTokens,
   formatGenderText,
   pickByGender,
@@ -301,12 +302,16 @@ export function getYouthItemLiveComment(
   if (value === undefined) return null;
   const q = mod.questions.find((item) => item.id === questionId);
   if (!q) return null;
-  if (value === 'skip') return applyGenderTokens(q.eduComment.skipped[lang], lang, sex);
+  if (value === 'skip') {
+    const raw = applyGenderTokens(q.eduComment.skipped[lang], lang, sex);
+    return lang === 'ar' ? adaptArabicForSelectedGender(raw, sex) : raw;
+  }
   const norm = normalizeYouthLikert0to4(value, q.reverse, inputScale);
   if (!norm) return null;
   const band: 'high' | 'moderate' | 'low' =
     norm.scored0to4 >= 3 ? 'high' : norm.scored0to4 === 2 ? 'moderate' : 'low';
-  return applyGenderTokens(q.eduComment[band][lang], lang, sex);
+  const raw = applyGenderTokens(q.eduComment[band][lang], lang, sex);
+  return lang === 'ar' ? adaptArabicForSelectedGender(raw, sex) : raw;
 }
 
 export function localizeYouthChapter(
@@ -321,7 +326,10 @@ export function localizeYouthChapter(
     sensitiveNotice: mod.sensitiveNotice ? formatGenderText(mod.sensitiveNotice, sex) : null,
     openingThought: formatGenderText(mod.openingThought, sex),
     openingLetter: mod.openingLetter(displayName, sex),
-    guidanceTalk: formatGenderText(mod.guidanceTalk, sex),
+    guidanceTalk: (() => {
+      const ft = formatGenderText(mod.guidanceTalk, sex);
+      return { ar: adaptArabicForSelectedGender(ft.ar, sex), en: ft.en };
+    })(),
     companionLetter: mod.companionLetter(displayName, sex),
     gentleDialogue: mod.gentleDialogue.map((t) => ({
       speaker: formatGenderText(t.speaker, sex),

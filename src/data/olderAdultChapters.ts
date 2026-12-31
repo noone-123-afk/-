@@ -34,7 +34,7 @@ function mkQ(
       moderate: { ar: modAr, en: modEn },
       low: { ar: lowAr, en: lowEn },
       skipped: {
-        ar: 'تخطيتَ هذا البند براحة تامة، ويمكنك العودة إليه في أي وقت يناسبك.',
+        ar: 'تم تخطّي هذا البند براحة تامة، ويمكنك العودة إليه في أي وقت يناسب ظروفك.',
         en: 'Skipped comfortably; you are welcome to return to this item whenever you wish.',
       },
     },

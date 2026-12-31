@@ -24,6 +24,7 @@ import {
   type OrderQueueStatus,
   type QueuedOrderItem,
 } from './OwnerBatchWorkspace';
+import { OwnerAuditPanel } from './OwnerAuditPanel';
 import { ProfileRadarChart } from './Charts';
 import { ALL_CHAPTERS } from '../data/chapters';
 import { ASSESSMENT_SCHEMA } from '../data/assessmentSchema';
@@ -1314,6 +1315,9 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
           onLoadSample={handleLoadSampleOrder}
           importError={importError}
         />
+
+        {/* Scientific Audit Matrix, Pre-Print Checklist & 64-Item Wisdom Bank */}
+        <OwnerAuditPanel lang={lang} />
 
         {orderData && (
           <>

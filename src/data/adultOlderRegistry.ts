@@ -106,6 +106,28 @@ export {
   ADULT_SUB_COHORTS,
   buildAdult7SectionChapter,
 } from './adultBlueprintLibrary.ts';
+export {
+  FINAL_PREPRINT_CHECKLIST_SECTIONS,
+  selectUnifiedWisdomForChapter,
+  selectUnifiedWisdomHighlights,
+  TOTAL_PREPRINT_CHECKLIST_ITEMS,
+  UNIFIED_AUDIT_EXECUTION_NOTES,
+  UNIFIED_EDITION_AUDIT_MATRIX,
+  UNIFIED_WISDOM_BANK_64,
+  UNIFIED_WISDOM_CATEGORY_META,
+} from './unifiedAuditLibrary.ts';
+export {
+  buildOlderAdult7SectionChapter,
+  getOlderAdult90DayPlan,
+  getOlderAdultStandaloneBullyingModule,
+  OLDER_ADULT_7_SECTION_PAGE_BUDGET,
+  OLDER_ADULT_7_SECTION_TEMPLATE,
+  OLDER_ADULT_CHAPTER_ENRICHMENTS,
+  OLDER_ADULT_CLOSING_APPENDICES_MAP,
+  OLDER_ADULT_EXTENDED_BATTERY_MAP,
+  OLDER_ADULT_PREPRINT_CHECKS,
+  OLDER_ADULT_READING_COMFORT,
+} from './olderAdultBlueprintLibrary.ts';
 
 export type AdultOlderCohortId = 'adult' | 'older_adult';
 

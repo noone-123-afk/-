@@ -355,6 +355,64 @@ export function adaptAdolescentArabicPronouns(
   return text;
 }
 
+/**
+ * Adapts common second-person Arabic verbs, imperatives, and descriptors
+ * to match the reader's selected gender (`female` -> feminine, `male` -> masculine,
+ * `unspecified` -> untouched neutral form). Strictly for Arabic (`ar`) copy.
+ */
+export function adaptArabicForSelectedGender(
+  text: string,
+  sex?: SexOption,
+): string {
+  const mode = resolveGenderMode(sex);
+  if (mode === 'female') {
+    return text
+      .replace(/تم تخطّي هذا البند/g, 'تخطّيتِ هذا البند')
+      .replace(/عزيزي\s+/g, 'عزيزتي ')
+      .replace(/سيدي الفاضل/g, 'سيدتي الفاضلة')
+      .replace(/أنتَ(?=[\s،.؟!]|$)/g, 'أنتِ')
+      .replace(/لكَ(?=[\s،.؟!]|$)/g, 'لكِ')
+      .replace(/عليكَ(?=[\s،.؟!]|$)/g, 'عليكِ')
+      .replace(/إن شعرتَ/g, 'إن شعرتِ')
+      .replace(/إذا شعرتَ/g, 'إذا شعرتِ')
+      .replace(/أغلِق الصفحة/g, 'أغلِقي الصفحة')
+      .replace(/وأكمل بعد/g, 'وأكملي بعد')
+      .replace(/لاحظ أي/g, 'لاحظي أي')
+      .replace(/اخترتها/g, 'اخترتِها')
+      .replace(/حوّل أعلى/g, 'حوّلي أعلى')
+      .replace(/وضع قاعدة/g, 'وضعي قاعدة')
+      .replace(/سمِّ هدفك/g, 'سمّي هدفكِ')
+      .replace(/استبدل\s+«/g, 'استبدلي «')
+      .replace(/جرّب ثالوث/g, 'جرّبي ثالوث')
+      .replace(/احتفِ بما/g, 'احتفي بما')
+      .replace(/ولا تنظر للاستقرار/g, 'ولا تنظري للاستقرار')
+      .replace(/لا تدمج الأسرة/g, 'لا تدمجي الأسرة')
+      .replace(/خذ استراحة/g, 'خذي استراحة')
+      .replace(/ولا تتردد/g, 'ولا تترددي')
+      .replace(/أنني الوحيد القادر/g, 'أنني الوحيدة القادرة')
+      .replace(/في فريقك أو بيتك/g, 'في فريقكِ أو بيتكِ')
+      .replace(/لديك إلى/g, 'لديكِ إلى')
+      .replace(/قراراتك(?=[\s،.؟!]|$)/g, 'قراراتكِ')
+      .replace(/طبعك(?=[\s،.؟!]|$)/g, 'طبعكِ')
+      .replace(/طبيبك(?=[\s،.؟!]|$)/g, 'طبيبكِ')
+      .replace(/يناسبك(?=[\s،.؟!]|$)/g, 'يناسبكِ')
+      .replace(/إجاباتك(?=[\s،.؟!]|$)/g, 'إجاباتكِ');
+  }
+  if (mode === 'male') {
+    return text
+      .replace(/تم تخطّي هذا البند/g, 'تخطّيتَ هذا البند')
+      .replace(/عزيزتي\s+/g, 'عزيزي ')
+      .replace(/سيدتي الفاضلة/g, 'سيدي الفاضل')
+      .replace(/أنتِ(?=[\s،.؟!]|$)/g, 'أنتَ')
+      .replace(/لكِ(?=[\s،.؟!]|$)/g, 'لكَ')
+      .replace(/عليكِ(?=[\s،.؟!]|$)/g, 'عليكَ')
+      .replace(/إن شعرتِ/g, 'إن شعرتَ')
+      .replace(/إذا شعرتِ/g, 'إذا شعرتَ')
+      .replace(/تذكّري أن/g, 'تذكّر أن');
+  }
+  return text;
+}
+
 export interface TeenGenderExamples {
   mode: GenderMode;
   addressBadge: BilingualText;

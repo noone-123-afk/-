@@ -73,12 +73,21 @@ import {
   ADULT_STANDALONE_BULLYING_MODULE,
   ADULT_SUB_COHORTS,
   buildAdult7SectionChapter,
+  buildOlderAdult7SectionChapter,
   computeAdultOlderBookReport,
   computeScoreConfidenceInterval95,
   getAdultOlderSpec,
   getCohortChapterModules,
+  getOlderAdult90DayPlan,
+  getOlderAdultStandaloneBullyingModule,
   isAdultOrOlderCohort,
+  OLDER_ADULT_CHAPTER_ENRICHMENTS,
+  OLDER_ADULT_CLOSING_APPENDICES_MAP,
+  OLDER_ADULT_EXTENDED_BATTERY_MAP,
+  OLDER_ADULT_READING_COMFORT,
+  selectUnifiedWisdomForChapter,
 } from '../data/adultOlderRegistry';
+import { adaptArabicForSelectedGender } from '../utils/genderPhrasing';
 import type { AdultSubCohortId } from '../data/adultOlderRegistry';
 import { renderYouthAdultIllustrationSvg } from '../utils/youthAdultIllustrations';
 import {
@@ -1032,63 +1041,151 @@ export function AssessmentsView({
         )}
 
         {adultOlderTab === 'exercises' && (() => {
-          const enrichment = !isOlder ? ADULT_CHAPTER_ENRICHMENTS[mod.chapterId] : undefined;
-          const allExercises = enrichment ? [...loc.exercises, enrichment.thirdExercise] : loc.exercises;
-          const sevenSection = !isOlder ? buildAdult7SectionChapter(mod.chapterId, '', demographics.sex) : null;
+          const adultEnrich = !isOlder ? ADULT_CHAPTER_ENRICHMENTS[mod.chapterId] : undefined;
+          const olderEnrich = isOlder ? OLDER_ADULT_CHAPTER_ENRICHMENTS[mod.chapterId] : undefined;
+          const allExercises = adultEnrich
+            ? [...loc.exercises, adultEnrich.thirdExercise]
+            : olderEnrich
+              ? [...loc.exercises, olderEnrich.thirdExercise(demographics.sex)]
+              : loc.exercises;
+          const sevenSection = !isOlder
+            ? buildAdult7SectionChapter(mod.chapterId, '', demographics.sex)
+            : buildOlderAdult7SectionChapter(mod.chapterId, '', demographics.sex);
+          const noMergeRule = adultEnrich?.noMergeRule ?? olderEnrich?.noMergeRule;
+          const featuredQuote = adultEnrich?.featuredQuote ?? olderEnrich?.featuredQuote ?? loc.openingThought;
+          const shortLetterText = adultEnrich
+            ? adultEnrich.shortLetter('', demographics.sex)
+            : olderEnrich
+              ? olderEnrich.shortLetter('', demographics.sex)
+              : loc.companionLetter;
+          const practicalTipText = adultEnrich
+            ? adultEnrich.practicalTip
+            : olderEnrich
+              ? olderEnrich.practicalTip(demographics.sex)
+              : null;
+          const reflectivePromptText = adultEnrich
+            ? adultEnrich.reflectivePrompt
+            : olderEnrich
+              ? olderEnrich.reflectivePrompt(demographics.sex)
+              : null;
+          const supportGuidePage = adultEnrich?.supportGuidePage ?? olderEnrich?.supportGuidePage ?? null;
+          const unifiedQuotes = selectUnifiedWisdomForChapter(
+            mod.chapterId as YouthWisdomChapterKey,
+            sc.overallScore100 ?? null,
+            2,
+          ).matchedQuotes;
+          const proseSizeClass = isOlder ? 'text-[15px] leading-[1.85]' : 'text-xs leading-6';
+          const genderBadgeLabel =
+            demographics.sex === 'female'
+              ? { ar: 'صياغة مخصّصة: أنثى', en: 'Tailored: Female' }
+              : demographics.sex === 'male'
+                ? { ar: 'صياغة مخصّصة: ذكر', en: 'Tailored: Male' }
+                : { ar: 'صياغة محايدة (غير محدد)', en: 'Neutral phrasing' };
           return (
             <div className="space-y-4">
-              {enrichment?.noMergeRule && (
-                <div className="rounded-xl border border-[#c9dfd3] bg-[#f4f7f5] px-4 py-2.5 text-xs text-[#1f3a3d] leading-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                {isOlder && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#c9dfd3] bg-[#f4f7f5] px-3 py-1.5 text-[#1b6b52] font-medium">
+                    {OLDER_ADULT_READING_COMFORT.note(demographics.sex)[lang]}
+                  </span>
+                )}
+                <span className="inline-flex items-center rounded-lg border border-rule bg-paper px-2.5 py-1 text-ink-muted font-medium">
+                  {genderBadgeLabel[lang]}
+                </span>
+              </div>
+              {olderEnrich?.instrumentRef && (
+                <div className="rounded-xl border border-rule bg-paper px-4 py-2 text-xs text-ink-muted leading-5">
+                  <strong className="text-[#1f3a3d]">
+                    {lang === 'ar' ? 'المرجع العلمي (+60): ' : 'Scientific Ref (60+): '}
+                  </strong>
+                  {olderEnrich.instrumentRef[lang]}
+                </div>
+              )}
+              {noMergeRule && (
+                <div className={`rounded-xl border border-[#c9dfd3] bg-[#f4f7f5] px-4 py-2.5 text-[#1f3a3d] ${isOlder ? 'text-sm leading-7' : 'text-xs leading-5'}`}>
                   <strong className="text-[#1b6b52]">
                     {lang === 'ar' ? 'ضابط الدقة العلمية (عدم الدمج): ' : 'Scientific Precision (No-Merge Rule): '}
                   </strong>
-                  {enrichment.noMergeRule[lang]}
+                  {noMergeRule[lang]}
                 </div>
               )}
-              {enrichment?.subCohortNote && (
+              {adultEnrich?.subCohortNote && (
                 <div className="rounded-xl border border-rule bg-paper px-4 py-2.5 text-xs text-ink-muted leading-5">
                   <strong className="text-[#1f3a3d]">
                     {ADULT_SUB_COHORTS[adultSubCohort].label[lang]}: 
                   </strong>
-                  {enrichment.subCohortNote[adultSubCohort][lang]}
+                  {adultEnrich.subCohortNote[adultSubCohort][lang]}
+                </div>
+              )}
+              {supportGuidePage && (
+                <div className="rounded-xl border border-[#d9b2b8] bg-[#fcf3f4] px-4 py-2.5 text-xs text-[#6e2731] leading-6">
+                  {lang === 'ar'
+                    ? `تأطير استكشافي آمن غير تشخيصي — يرتبط هذا الفصل مباشرةً بدليل الدعم المختص (ص ${supportGuidePage}).`
+                    : `Safe non-diagnostic exploratory framing — this chapter links directly to the Licensed Support Guide (p. ${supportGuidePage}).`}
                 </div>
               )}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {allExercises.map((ex) => (
-                  <div key={ex.id} className="bg-card border border-rule rounded-xl p-4 space-y-2.5 text-xs">
+                  <div key={ex.id} className={`bg-card border border-rule rounded-xl p-4 space-y-2.5 ${isOlder ? 'text-sm' : 'text-xs'}`}>
                     <div className="w-full" dangerouslySetInnerHTML={{ __html: renderYouthAdultIllustrationSvg(ex.illustrationKey, lang) }} />
-                    <div className="font-bold text-[#1f3a3d] text-sm">{ex.title[lang]}</div>
+                    <div className={`font-bold text-[#1f3a3d] ${isOlder ? 'text-base' : 'text-sm'}`}>{ex.title[lang]}</div>
                     <div className="text-[11px] text-[#b88b4a] font-semibold">{ex.duration[lang]}</div>
-                    <p className="text-ink-muted leading-5">{ex.goal[lang]}</p>
-                    <ol className="list-decimal list-inside space-y-1 text-ink leading-5">
+                    <p className={`text-ink-muted ${isOlder ? 'leading-7' : 'leading-5'}`}>{ex.goal[lang]}</p>
+                    <ol className={`list-decimal list-inside space-y-1 text-ink ${isOlder ? 'leading-7' : 'leading-5'}`}>
                       {ex.steps.map((st, idx) => <li key={idx}>{st[lang]}</li>)}
                     </ol>
                   </div>
                 ))}
               </div>
-              <div className="rounded-xl border border-rule bg-paper p-4 space-y-1.5 text-xs">
-                <strong className="text-sm text-[#1f3a3d]">{loc.story.title[lang]}</strong>
-                <p className="text-ink-muted leading-6">{loc.story.body[lang]}</p>
+              <div className={`rounded-xl border border-rule bg-paper p-4 space-y-1.5 ${isOlder ? 'text-[15px]' : 'text-xs'}`}>
+                <strong className={`${isOlder ? 'text-base' : 'text-sm'} text-[#1f3a3d]`}>{loc.story.title[lang]}</strong>
+                <p className={`text-ink-muted ${isOlder ? 'leading-8' : 'leading-6'}`}>{loc.story.body[lang]}</p>
                 <p className="font-semibold text-[#1b6b52]">{loc.story.moral[lang]}</p>
               </div>
-              <div className="rounded-xl border border-[#d8e0dc] bg-[#f4f7f5] p-4 space-y-2.5 text-xs">
-                <blockquote className="font-editorial text-sm italic text-[#1f3a3d] leading-6 border-s-2 border-[#b88b4a] ps-3">
-                  “{(enrichment?.featuredQuote ?? loc.openingThought)[lang]}”
+              <div className={`rounded-xl border border-[#d8e0dc] bg-[#f4f7f5] p-4 space-y-3 ${isOlder ? 'text-[15px]' : 'text-xs'}`}>
+                <blockquote className={`font-editorial italic text-[#1f3a3d] border-s-2 border-[#b88b4a] ps-3 ${isOlder ? 'text-base leading-8' : 'text-sm leading-6'}`}>
+                  “{featuredQuote[lang]}”
                 </blockquote>
-                <p className="text-ink leading-6">
-                  {enrichment ? enrichment.shortLetter('', demographics.sex)[lang] : loc.companionLetter[lang]}
+                <p className={`text-ink ${proseSizeClass}`}>
+                  {shortLetterText[lang]}
                 </p>
-                {enrichment && (
-                  <>
-                    <p className="text-ink-muted leading-5">
-                      <strong className="text-[#1f3a3d]">{lang === 'ar' ? 'نصيحة عملية: ' : 'Practical Tip: '}</strong>
-                      {enrichment.practicalTip[lang]}
-                    </p>
-                    <p className="text-[#1b6b52] font-medium leading-5">
-                      <strong>{lang === 'ar' ? 'سؤال التأمل: ' : 'Reflective Prompt: '}</strong>
-                      {enrichment.reflectivePrompt[lang]}
-                    </p>
-                  </>
+                {practicalTipText && (
+                  <p className={`text-ink-muted ${isOlder ? 'leading-7' : 'leading-5'}`}>
+                    <strong className="text-[#1f3a3d]">{lang === 'ar' ? 'نصيحة عملية: ' : 'Practical Tip: '}</strong>
+                    {lang === 'ar'
+                      ? adaptArabicForSelectedGender(practicalTipText.ar, demographics.sex)
+                      : practicalTipText.en}
+                  </p>
+                )}
+                {reflectivePromptText && (
+                  <p className={`text-[#1b6b52] font-medium ${isOlder ? 'leading-7' : 'leading-5'}`}>
+                    <strong>{lang === 'ar' ? 'سؤال التأمل: ' : 'Reflective Prompt: '}</strong>
+                    {lang === 'ar'
+                      ? adaptArabicForSelectedGender(reflectivePromptText.ar, demographics.sex)
+                      : reflectivePromptText.en}
+                  </p>
+                )}
+                {unifiedQuotes.length > 0 && (
+                  <div className="pt-2 border-t border-[#d8e0dc] space-y-2">
+                    <div className="text-[11px] font-bold text-[#1f3a3d]">
+                      {lang === 'ar'
+                        ? 'مختارات من بنك الأقوال والقواعد النفسية الموحّد (64 بنداً)'
+                        : 'Selected from the Unified 64-Item Wisdom & Principles Bank'}
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      {unifiedQuotes.map((q) => (
+                        <div
+                          key={q.id}
+                          className={`rounded-lg bg-white/85 border border-[#d8e0dc] px-3 py-2 space-y-1 ${isOlder ? 'text-sm leading-7' : 'text-[11px]'}`}
+                        >
+                          <p className="text-ink">“{q.text[lang]}”</p>
+                          <div className="text-[10.5px] font-semibold text-[#b88b4a]">
+                            — {q.attribution[lang]}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )}
                 {sevenSection && (
                   <div className="pt-2 border-t border-[#d8e0dc] space-y-2">
@@ -2717,6 +2814,89 @@ export function AssessmentsView({
                   </div>
                 </div>
               )}
+              {isOlder && (() => {
+                const oaBullying = getOlderAdultStandaloneBullyingModule(demographics.sex);
+                const oaPlan = getOlderAdult90DayPlan(demographics.sex);
+                return (
+                  <div className="space-y-3 pt-2 border-t border-[#d8e0dc]">
+                    <div className="rounded-xl border border-[#c9dfd3] bg-[#f4f7f5] px-3.5 py-2 text-xs text-[#1b6b52] font-medium">
+                      {OLDER_ADULT_READING_COMFORT.note(demographics.sex)[lang]}
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="bg-white border border-[#d8e0dc] rounded-xl p-4 space-y-2 text-xs">
+                        <div className="font-bold text-[#1b6b52]">
+                          {lang === 'ar'
+                            ? 'البطارية الموسّعة لكبار السن (EC–DS · 60 بنداً)'
+                            : 'Older Adult Extended Battery (EC–DS · 60 Items)'}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {OLDER_ADULT_EXTENDED_BATTERY_MAP.map((ax) => (
+                            <div key={ax.code} className="rounded bg-[#f4f7f5] px-2.5 py-1.5">
+                              <strong className="text-[#1f3a3d]">{ax.code}:</strong> {ax.label[lang]}
+                              <div className="text-[11px] text-ink-muted mt-0.5">{ax.olderFocus[lang]}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="bg-white border border-[#d8e0dc] rounded-xl p-4 space-y-2 text-xs">
+                        <div className="font-bold text-[#1b6b52]">
+                          {lang === 'ar'
+                            ? 'خطة 90 يوماً ميسّرة (حركة · تواصل · ذاكرة · راحة)'
+                            : 'Gentle 90-Day Plan (Move · Connect · Memory · Rest)'}
+                        </div>
+                        <div className="space-y-1.5">
+                          {oaPlan.map((phase) => (
+                            <div key={phase.month} className="rounded bg-[#f4f7f5] px-3 py-2 leading-6">
+                              <div className="font-semibold text-[#1f3a3d]">{phase.pillar[lang]}</div>
+                              <div className="text-[11.5px] text-ink-muted mt-0.5">{phase.step[lang]}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="bg-white border border-[#d8e0dc] rounded-xl p-4 space-y-2 text-xs">
+                      <div className="font-bold text-[#1f3a3d]">
+                        {lang === 'ar' ? 'خريطة الخاتمة والملاحق (+60 · ص 191–200)' : 'Closing & Appendices Map (60+ · pp. 191–200)'}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                        {OLDER_ADULT_CLOSING_APPENDICES_MAP.map((sec) => (
+                          <div key={sec.pages} className="rounded bg-[#fafbf9] border border-[#e2ddd2] p-2.5">
+                            <div dir="ltr" className="text-[10.5px] font-bold text-[#b88b4a] tabular-nums">{sec.pages}</div>
+                            <div className="font-semibold text-[#1f3a3d] leading-snug mt-0.5">{sec.title[lang]}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-[#d9b2b8] bg-[#fcf3f4] p-4 space-y-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setAdultBullyingOpen((v) => !v)}
+                        className="w-full flex items-center justify-between gap-2 text-start font-bold text-[#6e2731] cursor-pointer"
+                      >
+                        <span>{oaBullying.title[lang]}</span>
+                        <span className="text-[11px] underline shrink-0">
+                          {adultBullyingOpen
+                            ? lang === 'ar' ? 'إخفاء' : 'Hide'
+                            : lang === 'ar' ? 'عرض دليل الأمان والحماية' : 'Show Safety & Protection'}
+                        </span>
+                      </button>
+                      {adultBullyingOpen && (
+                        <div className="space-y-2 pt-1 text-[#542229] leading-7 text-sm">
+                          <p>{oaBullying.safetyMessage[lang]}</p>
+                          <ol className="list-decimal list-inside space-y-1.5">
+                            {oaBullying.documentationSteps.map((st, idx) => (
+                              <li key={idx}>{st[lang]}</li>
+                            ))}
+                          </ol>
+                          <p className="text-xs font-semibold text-[#6e2731]">
+                            {oaBullying.scoringNote[lang]}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </section>
           );
         })()}

@@ -21,6 +21,7 @@ import {
 import { BookPageRenderer } from './BookPageRenderer';
 import { ChildIllustrationCard } from './ChildIllustrationCard';
 import { ParadoxTeaserCard } from './ParadoxTeaserCard';
+import { ParentalSupervisionBanner, REFUND_POLICY_COPY } from './PolicyViews';
 import { CHILD_GUARDIAN_NOTE } from '../data/childEdition';
 import {
   COHORT_MATRIX_VERSION,
@@ -88,6 +89,7 @@ interface BookViewProps {
   onUpdateNote: (key: string, value: string) => void;
   onExportComparison: () => void;
   onResetAll: () => void;
+  onOpenPolicy?: (view: 'privacy' | 'refund') => void;
 }
 
 function isPreviewPage(page: BookPage): boolean {
@@ -131,6 +133,7 @@ export function BookView({
   onUpdateNote,
   onExportComparison,
   onResetAll,
+  onOpenPolicy,
 }: BookViewProps) {
   const s = t(lang);
   const orderSectionRef = useRef<HTMLDivElement | null>(null);
@@ -764,6 +767,13 @@ export function BookView({
               </button>
             )}
           </div>
+        )}
+
+        {(demographics?.ageCohort === 'child' || demographics?.ageCohort === 'adolescent') && (
+          <ParentalSupervisionBanner
+            lang={lang}
+            className="mt-3 print-avoid-break break-inside-avoid [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
+          />
         )}
 
         {demographics?.ageCohort === 'child' && (
@@ -1414,6 +1424,42 @@ export function BookView({
             <span>{orderSubmitResult.message}</span>
           </div>
         )}
+
+        <div className="rounded-xl border border-bronze/40 bg-surface/90 px-4 py-3.5 text-xs leading-relaxed text-ink space-y-2">
+          <div className="font-bold text-ink">
+            {REFUND_POLICY_COPY.title[lang]}
+          </div>
+          <p className="text-ink-muted">
+            {REFUND_POLICY_COPY.shortNotice[lang]}
+          </p>
+          <div className="flex flex-wrap items-center gap-3 pt-0.5">
+            <a
+              href="/refund"
+              onClick={(e) => {
+                if (onOpenPolicy) {
+                  e.preventDefault();
+                  onOpenPolicy('refund');
+                }
+              }}
+              className="font-semibold text-lapis hover:underline cursor-pointer"
+            >
+              {REFUND_POLICY_COPY.readLinkLabel[lang]}
+            </a>
+            <span aria-hidden="true" className="text-rule-strong">·</span>
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                if (onOpenPolicy) {
+                  e.preventDefault();
+                  onOpenPolicy('privacy');
+                }
+              }}
+              className="text-ink-muted hover:text-lapis hover:underline cursor-pointer"
+            >
+              {lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}
+            </a>
+          </div>
+        </div>
 
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <button

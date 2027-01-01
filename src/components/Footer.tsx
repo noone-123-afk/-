@@ -62,6 +62,20 @@ export function Footer({ lang, onNavigate }: FooterProps) {
             >
               {s.navBook}
             </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('privacy')}
+              className="hover:text-ink transition-colors whitespace-nowrap cursor-pointer"
+            >
+              {lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('refund')}
+              className="hover:text-ink transition-colors whitespace-nowrap cursor-pointer"
+            >
+              {lang === 'ar' ? 'سياسة الاسترجاع' : 'Refund Policy'}
+            </button>
           </div>
         </div>
         <div className="pt-5 border-t border-rule text-xs leading-relaxed text-ink-muted max-w-4xl">

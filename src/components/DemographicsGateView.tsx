@@ -18,6 +18,7 @@ import {
   SEX_OPTION_META,
   validateAgeForCohort,
 } from '../data/cohortMatrix';
+import { ParentalSupervisionBanner } from './PolicyViews';
 import type {
   AgeCohort,
   ChapterDefinition,
@@ -377,6 +378,10 @@ export function DemographicsGateView({
             {cohortMeta.toneGuidance[lang]} ({cohortMeta.exampleContext[lang]})
           </p>
         </section>
+
+        {(ageCohort === 'child' || ageCohort === 'adolescent') && (
+          <ParentalSupervisionBanner lang={lang} />
+        )}
 
         {/* Cohort Change Warning if Saved Answers Exist */}
         {showCohortChangeWarning && (

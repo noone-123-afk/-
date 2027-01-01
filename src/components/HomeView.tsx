@@ -47,9 +47,34 @@ export function HomeView({ lang, onNavigate }: HomeViewProps) {
                 <span>{s.heroSecondary}</span>
               </button>
             </div>
-            <p className="text-xs leading-relaxed text-ink-subtle pt-2 border-t border-rule max-w-lg">
-              {s.disclaimerShort}
-            </p>
+            <div className="space-y-2 pt-2 border-t border-rule max-w-lg">
+              <p className="text-xs leading-relaxed text-ink-subtle">
+                {s.disclaimerShort}
+              </p>
+              <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink-muted">
+                <a
+                  href="/privacy"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('privacy');
+                  }}
+                  className="hover:text-lapis hover:underline transition-colors cursor-pointer"
+                >
+                  {lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}
+                </a>
+                <span aria-hidden="true" className="text-rule-strong">·</span>
+                <a
+                  href="/refund"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('refund');
+                  }}
+                  className="hover:text-lapis hover:underline transition-colors cursor-pointer"
+                >
+                  {lang === 'ar' ? 'سياسة الاسترجاع' : 'Refund Policy'}
+                </a>
+              </div>
+            </div>
           </div>
 
           <div className="lg:col-span-6">

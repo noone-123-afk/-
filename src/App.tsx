@@ -10,6 +10,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { OwnerView } from './components/OwnerView';
+import { PrivacyPolicyView, RefundPolicyView } from './components/PolicyViews';
 import { TimelineView } from './components/TimelineView';
 import { ALL_ASSESSMENT_CHAPTERS, ALL_CHAPTERS } from './data/chapters';
 import {
@@ -101,9 +102,19 @@ const VALID_VIEWS: ViewRoute[] = [
   'journey',
   'book',
   'owner',
+  'privacy',
+  'refund',
 ];
 
+function normalizePathname(pathname: string): string {
+  const cleaned = pathname.replace(/\/+$/, '').toLowerCase();
+  return cleaned || '/';
+}
+
 function readInitialView(): ViewRoute {
+  const path = normalizePathname(window.location.pathname);
+  if (path === '/privacy') return 'privacy';
+  if (path === '/refund') return 'refund';
   const raw = window.location.hash.replace(/^#/, '').trim();
   const route = raw.split('?')[0] as ViewRoute;
   return VALID_VIEWS.includes(route) ? route : 'home';
@@ -117,11 +128,15 @@ export default function App() {
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   useEffect(() => {
-    const onHashChange = () => {
+    const onRouteChange = () => {
       setActiveView(readInitialView());
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', onRouteChange);
+    window.addEventListener('popstate', onRouteChange);
+    return () => {
+      window.removeEventListener('hashchange', onRouteChange);
+      window.removeEventListener('popstate', onRouteChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -136,6 +151,53 @@ export default function App() {
     document.documentElement.lang = state.language;
     document.documentElement.dir = state.language === 'ar' ? 'rtl' : 'ltr';
   }, [state.language]);
+
+  useEffect(() => {
+    const isAr = state.language === 'ar';
+    let title = isAr
+      ? 'اكتشف ذاتك — منصة استكشاف الذات والكتاب الشخصي'
+      : 'Discover Yourself — Self-Discovery Platform & Personal Book';
+    let description = isAr
+      ? 'منصة استكشافية وتثقيفية ثنائية اللغة لإنشاء كتابك الشخصي المخصص من 200 صفحة بناءً على إجاباتك وعمرك.'
+      : 'Bilingual exploratory and psychoeducational platform to craft your personalized 200-page self-discovery book.';
+    let canonical = 'https://trueselfid.shop/';
+
+    if (activeView === 'privacy') {
+      title = isAr
+        ? 'سياسة الخصوصية — اكتشف ذاتك'
+        : 'Privacy Policy — Discover Yourself';
+      description = isAr
+        ? 'سياسة الخصوصية لمنصة اكتشف ذاتك (trueselfid.shop): كيف تُحفظ إجاباتك محلياً في متصفحك، وضوابط حماية خصوصية الأطفال وما دون 18 عاماً.'
+        : 'Privacy Policy for Discover Yourself (trueselfid.shop): how your responses remain local in your browser and parental supervision safeguards for under-18 users.';
+      canonical = 'https://trueselfid.shop/privacy';
+    } else if (activeView === 'refund') {
+      title = isAr
+        ? 'سياسة الاسترجاع وضمان وصول الكتاب — اكتشف ذاتك'
+        : 'Refund Policy & Delivery Guarantee — Discover Yourself';
+      description = isAr
+        ? 'سياسة الاسترجاع لمنصة اكتشف ذاتك: شروط إعادة التوليد أو استرداد المبلغ خلال 48 ساعة في حال حدوث مشكلة تقنية أو وصول الكتاب ناقصاً أو غير واضح.'
+        : 'Refund Policy for Discover Yourself: 48-hour regeneration, resend, or refund guarantee for technical generation, download, completeness, or clarity issues.';
+      canonical = 'https://trueselfid.shop/refund';
+    }
+
+    document.title = title;
+
+    let metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (!metaDesc) {
+      metaDesc = document.createElement('meta');
+      metaDesc.setAttribute('name', 'description');
+      document.head.appendChild(metaDesc);
+    }
+    metaDesc.setAttribute('content', description);
+
+    let canonicalEl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonicalEl) {
+      canonicalEl = document.createElement('link');
+      canonicalEl.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalEl);
+    }
+    canonicalEl.setAttribute('href', canonical);
+  }, [activeView, state.language]);
 
   useEffect(() => {
     try {
@@ -196,7 +258,15 @@ export default function App() {
 
   const handleNavigate = (view: ViewRoute) => {
     setActiveView(view);
-    if (window.location.hash !== `#${view}`) {
+    const currentPath = normalizePathname(window.location.pathname);
+    if (view === 'privacy' || view === 'refund') {
+      const targetPath = `/${view}`;
+      if (currentPath !== targetPath || window.location.hash) {
+        window.history.pushState(null, '', targetPath);
+      }
+    } else if (currentPath === '/privacy' || currentPath === '/refund') {
+      window.history.pushState(null, '', view === 'home' ? '/' : `/#${view}`);
+    } else if (window.location.hash !== `#${view}`) {
       window.location.hash = view;
     }
     if (view !== 'assessments') {
@@ -411,6 +481,14 @@ export default function App() {
           <OwnerView lang={state.language} pages={bookPages} />
         )}
 
+        {activeView === 'privacy' && (
+          <PrivacyPolicyView lang={state.language} onNavigate={handleNavigate} />
+        )}
+
+        {activeView === 'refund' && (
+          <RefundPolicyView lang={state.language} onNavigate={handleNavigate} />
+        )}
+
         {activeView === 'book' && (
           <BookView
             lang={state.language}
@@ -445,6 +523,7 @@ export default function App() {
             onUpdateNote={handleUpdateNote}
             onExportComparison={handleExportComparison}
             onResetAll={handleResetAll}
+            onOpenPolicy={handleNavigate}
           />
         )}
       </main>

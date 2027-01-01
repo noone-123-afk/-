@@ -1,6 +1,6 @@
 export type Language = 'ar' | 'en';
 
-export type ViewRoute = 'home' | 'demographics' | 'assessments' | 'journey' | 'book' | 'owner';
+export type ViewRoute = 'home' | 'demographics' | 'assessments' | 'journey' | 'book' | 'owner' | 'privacy' | 'refund';
 
 export type AgeCohort =
   | 'child'

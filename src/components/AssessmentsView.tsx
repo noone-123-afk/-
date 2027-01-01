@@ -12,6 +12,7 @@ import { ChildIllustrationCard } from './ChildIllustrationCard';
 import { TeenIllustrationCard } from './TeenIllustrationCard';
 import { SubscaleBars } from './Charts';
 import { ParadoxTeaserCard } from './ParadoxTeaserCard';
+import { ParentalSupervisionBanner } from './PolicyViews';
 import { OE_QUESTIONS } from '../data/assessmentSchema';
 import {
   computeStandaloneBullyingScore,
@@ -2022,6 +2023,10 @@ export function AssessmentsView({
             )}
           </div>
 
+          {(isChild || isAdolescent) && (
+            <ParentalSupervisionBanner lang={lang} />
+          )}
+
           {isChild && (
             <div className="bg-[#fbf9f5] border border-[#c9a35f]/45 border-s-4 border-s-[#1b6b52] rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-4">
               <ChildIllustrationCard
@@ -3080,6 +3085,10 @@ export function AssessmentsView({
             style={{ width: `${score.completionPercent}%` }}
           />
         </div>
+
+        {(isChild || isAdolescent) && (
+          <ParentalSupervisionBanner lang={lang} />
+        )}
 
         {activeChapter.sensitiveNotice && !isChild && (
           <div className="bg-rose-soft border border-rose-ink/20 rounded-lg px-4 py-3 text-xs leading-relaxed text-rose-ink">

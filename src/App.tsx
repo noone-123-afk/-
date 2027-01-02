@@ -10,7 +10,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { OwnerView } from './components/OwnerView';
-import { PrivacyPolicyView, RefundPolicyView } from './components/PolicyViews';
+import { ContactView, PrivacyPolicyView, RefundPolicyView } from './components/PolicyViews';
 import { TimelineView } from './components/TimelineView';
 import { ALL_ASSESSMENT_CHAPTERS, ALL_CHAPTERS } from './data/chapters';
 import {
@@ -104,6 +104,7 @@ const VALID_VIEWS: ViewRoute[] = [
   'owner',
   'privacy',
   'refund',
+  'contact',
 ];
 
 function normalizePathname(pathname: string): string {
@@ -115,6 +116,7 @@ function readInitialView(): ViewRoute {
   const path = normalizePathname(window.location.pathname);
   if (path === '/privacy') return 'privacy';
   if (path === '/refund') return 'refund';
+  if (path === '/contact') return 'contact';
   const raw = window.location.hash.replace(/^#/, '').trim();
   const route = raw.split('?')[0] as ViewRoute;
   return VALID_VIEWS.includes(route) ? route : 'home';
@@ -178,6 +180,14 @@ export default function App() {
         ? 'سياسة الاسترجاع لمنصة اكتشف ذاتك: شروط إعادة التوليد أو استرداد المبلغ خلال 48 ساعة في حال حدوث مشكلة تقنية أو وصول الكتاب ناقصاً أو غير واضح.'
         : 'Refund Policy for Discover Yourself: 48-hour regeneration, resend, or refund guarantee for technical generation, download, completeness, or clarity issues.';
       canonical = 'https://trueselfid.shop/refund';
+    } else if (activeView === 'contact') {
+      title = isAr
+        ? 'معلومات التواصل والدعم — اكتشف ذاتك'
+        : 'Contact & Support — Discover Yourself';
+      description = isAr
+        ? 'تواصل مع منصة اكتشف ذاتك عبر واتساب أو البريد الإلكتروني لتأكيد الطلب أو الحصول على دعم تقني خلال 48 ساعة.'
+        : 'Contact Discover Yourself via WhatsApp or email for order confirmation, privacy requests, or 48-hour technical support.';
+      canonical = 'https://trueselfid.shop/contact';
     }
 
     document.title = title;
@@ -259,12 +269,12 @@ export default function App() {
   const handleNavigate = (view: ViewRoute) => {
     setActiveView(view);
     const currentPath = normalizePathname(window.location.pathname);
-    if (view === 'privacy' || view === 'refund') {
+    if (view === 'privacy' || view === 'refund' || view === 'contact') {
       const targetPath = `/${view}`;
       if (currentPath !== targetPath || window.location.hash) {
         window.history.pushState(null, '', targetPath);
       }
-    } else if (currentPath === '/privacy' || currentPath === '/refund') {
+    } else if (currentPath === '/privacy' || currentPath === '/refund' || currentPath === '/contact') {
       window.history.pushState(null, '', view === 'home' ? '/' : `/#${view}`);
     } else if (window.location.hash !== `#${view}`) {
       window.location.hash = view;
@@ -487,6 +497,10 @@ export default function App() {
 
         {activeView === 'refund' && (
           <RefundPolicyView lang={state.language} onNavigate={handleNavigate} />
+        )}
+
+        {activeView === 'contact' && (
+          <ContactView lang={state.language} onNavigate={handleNavigate} />
         )}
 
         {activeView === 'book' && (

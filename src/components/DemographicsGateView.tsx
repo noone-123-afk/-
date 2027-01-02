@@ -237,6 +237,10 @@ export function DemographicsGateView({
             })}
           </div>
 
+          {(ageCohort === 'child' || ageCohort === 'adolescent') && (
+            <ParentalSupervisionBanner lang={lang} />
+          )}
+
           {/* Optional exact age input with contradiction check */}
           <div className="pt-4 border-t border-rule grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
             <div className="sm:col-span-5 space-y-1.5">
@@ -378,10 +382,6 @@ export function DemographicsGateView({
             {cohortMeta.toneGuidance[lang]} ({cohortMeta.exampleContext[lang]})
           </p>
         </section>
-
-        {(ageCohort === 'child' || ageCohort === 'adolescent') && (
-          <ParentalSupervisionBanner lang={lang} />
-        )}
 
         {/* Cohort Change Warning if Saved Answers Exist */}
         {showCohortChangeWarning && (

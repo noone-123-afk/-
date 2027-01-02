@@ -76,6 +76,13 @@ export function Footer({ lang, onNavigate }: FooterProps) {
             >
               {lang === 'ar' ? 'سياسة الاسترجاع' : 'Refund Policy'}
             </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('contact')}
+              className="hover:text-ink transition-colors whitespace-nowrap cursor-pointer"
+            >
+              {lang === 'ar' ? 'تواصل معنا' : 'Contact'}
+            </button>
           </div>
         </div>
         <div className="pt-5 border-t border-rule text-xs leading-relaxed text-ink-muted max-w-4xl">
@@ -84,18 +91,18 @@ export function Footer({ lang, onNavigate }: FooterProps) {
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-ink-subtle">
           <span>
             {lang === 'ar'
-              ? '© اكتشف ذاتك — بياناتك محفوظة محلياً في متصفحك فقط · الكتاب الكامل (200 صفحة): $10.'
-              : '© Discover Yourself — Reflections stay local in your browser · Full 200-page book: $10.'}
+              ? '© اكتشف ذاتك — بياناتك محفوظة محلياً في متصفحك فقط · الكتاب الكامل (200 صفحة): 10 دولار.'
+              : '© Discover Yourself — Reflections stay local in your browser · Full 200-page book: $10 USD.'}
           </span>
           <div className="flex flex-wrap items-center gap-4">
             <a
               href="https://wa.me/962770795947"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-lapis hover:underline tabular-nums"
-              dir="ltr"
+              className="text-lapis hover:underline tabular-nums inline-flex items-center gap-1"
             >
-              WhatsApp: +962 77 079 5947
+              <span>{lang === 'ar' ? 'واتساب:' : 'WhatsApp:'}</span>
+              <span dir="ltr">+962 77 079 5947</span>
             </a>
             <span aria-hidden="true" className="text-rule-strong">·</span>
             <a

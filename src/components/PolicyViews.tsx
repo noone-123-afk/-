@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Mail, MessageCircle, RefreshCw, ShieldCheck, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Mail, MessageCircle, Phone, RefreshCw, ShieldCheck, Users } from 'lucide-react';
 import type { BilingualText, Language, ViewRoute } from '../types/platform';
 
 const OWNER_EMAIL = 'one497303@gmail.com';
@@ -131,7 +131,7 @@ export function PrivacyPolicyView({ lang, onNavigate }: PolicyViewProps) {
           </h2>
           <p className="text-ink-muted">
             {lang === 'ar'
-              ? 'عندما تختار طلب النسخة الكاملة ($10) وتوافق صراحةً داخل بوابة الطلب، تُرسل البيانات اللازمة لإعداد كتابك فقط (الاسم أو اللقب الاختياري، العبارة، الفئة العمرية، الجنس، الإجابات، ووسيلة الاستلام التي اخترتها: واتساب أو بريد إلكتروني) إلى مالك المنصة وحده لغرض تأكيد الدفع ومراجعة جودة الكتاب وتسليمه إليك. لا نبيع بياناتك ولا نشاركها مع أي طرف إعلاني.'
+              ? 'عندما تختار طلب النسخة الكاملة (10 دولار) وتوافق صراحةً داخل بوابة الطلب، تُرسل البيانات اللازمة لإعداد كتابك فقط (الاسم أو اللقب الاختياري، العبارة، الفئة العمرية، الجنس، الإجابات، ووسيلة الاستلام التي اخترتها: واتساب أو بريد إلكتروني) إلى مالك المنصة وحده لغرض تأكيد الدفع ومراجعة جودة الكتاب وتسليمه إليك. لا نبيع بياناتك ولا نشاركها مع أي طرف إعلاني.'
               : 'Only when you explicitly submit a book order ($10 USD) and tick consent in the Order Gate are your chosen cover name/nickname, epigraph, age cohort, gender preference, responses, and delivery contact sent solely to the platform owner to confirm payment, review quality, and deliver your book. We never sell or share data with advertisers.'}
           </p>
         </section>
@@ -186,14 +186,22 @@ export function PrivacyPolicyView({ lang, onNavigate }: PolicyViewProps) {
               <span>{OWNER_PHONE_DISPLAY}</span>
             </a>
           </div>
-          <div className="pt-2 border-t border-rule">
+          <div className="pt-2 border-t border-rule flex flex-wrap items-center gap-4 text-xs">
             <button
               type="button"
               onClick={() => onNavigate('refund')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-lapis hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1.5 font-medium text-lapis hover:underline cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>{REFUND_POLICY_COPY.readLinkLabel[lang]}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('contact')}
+              className="inline-flex items-center gap-1.5 font-medium text-ink-muted hover:text-lapis hover:underline cursor-pointer"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>{lang === 'ar' ? 'صفحة التواصل والدعم' : 'Contact & Support Page'}</span>
             </button>
           </div>
         </section>
@@ -272,6 +280,13 @@ export function RefundPolicyView({ lang, onNavigate }: PolicyViewProps) {
           </button>
           <button
             type="button"
+            onClick={() => onNavigate('contact')}
+            className="text-lapis hover:underline cursor-pointer"
+          >
+            {lang === 'ar' ? 'صفحة معلومات التواصل' : 'Contact Information Page'}
+          </button>
+          <button
+            type="button"
             onClick={() => onNavigate('book')}
             className="text-ink-muted hover:text-ink cursor-pointer"
           >
@@ -282,3 +297,147 @@ export function RefundPolicyView({ lang, onNavigate }: PolicyViewProps) {
     </div>
   );
 }
+
+export function ContactView({ lang, onNavigate }: PolicyViewProps) {
+  const BackArrow = lang === 'ar' ? ArrowRight : ArrowLeft;
+  const whatsappSubject =
+    lang === 'ar'
+      ? 'مرحباً، أود التواصل بخصوص كتابي الشخصي في موقع اكتشف ذاتك.'
+      : 'Hello, I would like to contact Discover Yourself regarding my personalized book.';
+  const whatsappHref = `https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappSubject)}`;
+  const emailSubject =
+    lang === 'ar'
+      ? 'تواصل مع موقع اكتشف ذاتك'
+      : 'Discover Yourself Inquiry';
+  const mailtoHref = `mailto:${OWNER_EMAIL}?subject=${encodeURIComponent(emailSubject)}`;
+
+  return (
+    <div className="max-w-4xl mx-auto px-5 md:px-8 py-12 space-y-8">
+      <button
+        type="button"
+        onClick={() => onNavigate('home')}
+        className="inline-flex items-center gap-2 text-xs font-medium text-lapis hover:underline cursor-pointer"
+      >
+        <BackArrow className="w-3.5 h-3.5" />
+        <span>{lang === 'ar' ? 'العودة إلى الرئيسية' : 'Back to Home'}</span>
+      </button>
+
+      <header className="space-y-2 border-b border-rule pb-5">
+        <div className="inline-flex items-center gap-2 text-xs font-medium text-bronze">
+          <Mail className="w-4 h-4" />
+          <span>trueselfid.shop/contact</span>
+        </div>
+        <h1 className="font-editorial text-3xl sm:text-4xl font-bold text-ink">
+          {lang === 'ar' ? 'معلومات التواصل والدعم — اكتشف ذاتك' : 'Contact & Support — Discover Yourself'}
+        </h1>
+        <p className="text-sm leading-relaxed text-ink-muted">
+          {lang === 'ar'
+            ? 'يسعدنا مساعدتك بهدوء وسرعة في كل ما يتعلق بطلب كتابك الشخصي، تأكيد الدفع، أو حل أي مشكلة تقنية في التحميل أو وضوح النسخة.'
+            : 'We are glad to assist you calmly and promptly with your personalized book order, payment confirmation, or any technical issue with downloading or file clarity.'}
+        </p>
+      </header>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="bg-card border border-rule rounded-2xl p-6 space-y-3">
+          <div className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+            <MessageCircle className="w-4 h-4 text-sage" />
+            <span>{lang === 'ar' ? 'واتساب أو الاتصال الهاتفي' : 'WhatsApp or Phone'}</span>
+          </div>
+          <p className="text-xs leading-relaxed text-ink-muted">
+            {lang === 'ar'
+              ? 'الطريقة الأسرع لتأكيد دفع الكتاب (10 دولار) أو متابعة أي مشكلة تقنية في التسليم.'
+              : 'The fastest way to confirm your book payment ($10 USD) or resolve any delivery or technical issue.'}
+          </p>
+          <div className="space-y-2 pt-1">
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg bg-sage text-white text-xs sm:text-sm font-medium hover:opacity-95 transition-opacity"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>
+                {lang === 'ar' ? 'محادثة واتساب مباشرة' : 'Chat on WhatsApp'}
+              </span>
+            </a>
+            <a
+              href={`tel:${OWNER_PHONE_DISPLAY.replace(/\s+/g, '')}`}
+              className="inline-flex items-center justify-center gap-2 w-full px-4 py-2 rounded-lg border border-rule-strong text-ink text-xs font-medium hover:border-lapis transition-colors tabular-nums"
+              dir="ltr"
+            >
+              <Phone className="w-3.5 h-3.5 text-lapis" />
+              <span>{OWNER_PHONE_DISPLAY}</span>
+            </a>
+          </div>
+        </div>
+
+        <div className="bg-card border border-rule rounded-2xl p-6 space-y-3">
+          <div className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+            <Mail className="w-4 h-4 text-lapis" />
+            <span>{lang === 'ar' ? 'البريد الإلكتروني الرسمي' : 'Official Email'}</span>
+          </div>
+          <p className="text-xs leading-relaxed text-ink-muted">
+            {lang === 'ar'
+              ? 'لاستفسارات الخصوصية، طلبات حذف البيانات، استلام النسخة عبر البريد، أو مراجعة طلبات الاسترجاع.'
+              : 'For privacy inquiries, data deletion requests, receiving your copy via email, or refund support requests.'}
+          </p>
+          <div className="space-y-2 pt-1">
+            <a
+              href={mailtoHref}
+              className="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg bg-lapis text-white text-xs sm:text-sm font-medium hover:bg-lapis-hover transition-colors"
+            >
+              <Mail className="w-4 h-4" />
+              <span>{lang === 'ar' ? 'إرسال بريد إلكتروني' : 'Send an Email'}</span>
+            </a>
+            <div
+              className="text-center text-xs font-medium text-ink-muted py-2 rounded-lg border border-rule bg-surface/60"
+              dir="ltr"
+            >
+              {OWNER_EMAIL}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section className="bg-bronze-soft/55 border border-bronze/50 rounded-xl p-6 space-y-2.5 text-xs sm:text-sm leading-relaxed">
+        <div className="inline-flex items-center gap-2 font-bold text-ink">
+          <Clock className="w-4 h-4 text-bronze" />
+          <span>
+            {lang === 'ar'
+              ? 'دعم ما بعد الشراء وضمان 48 ساعة'
+              : 'Post-Purchase Support & 48-Hour Guarantee'}
+          </span>
+        </div>
+        <p className="text-ink-muted">
+          {lang === 'ar'
+            ? 'لا تُسلَّم النسخة الكاملة من الكتاب إلا بعد التواصل وتأكيد الدفع (10 دولار). وفي حال واجهتك مشكلة تقنية في التحميل أو التوليد أو وصلك الكتاب ناقصاً أو غير واضح، تواصل معنا خلال 48 ساعة من الشراء وسنعيد توليده وإرساله كاملاً أو نعيد المبلغ إذا لم تُحلّ المشكلة.'
+            : 'Full copies of the book are delivered only after contacting us and confirming payment ($10 USD). If you encounter any technical problem downloading or generating your book, or if it arrives incomplete or unclear, contact us within 48 hours of purchase and we will regenerate and resend it completely or issue a refund if unresolved.'}
+        </p>
+        <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-bronze/30 text-xs">
+          <button
+            type="button"
+            onClick={() => onNavigate('refund')}
+            className="font-semibold text-lapis hover:underline cursor-pointer"
+          >
+            {REFUND_POLICY_COPY.readLinkLabel[lang]}
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('privacy')}
+            className="font-semibold text-lapis hover:underline cursor-pointer"
+          >
+            {lang === 'ar' ? 'قراءة سياسة الخصوصية' : 'Read Privacy Policy'}
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('book')}
+            className="text-ink-muted hover:text-ink cursor-pointer"
+          >
+            {lang === 'ar' ? 'الانتقال إلى بوابة الطلب' : 'Go to Order Gate'}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+

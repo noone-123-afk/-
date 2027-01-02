@@ -89,7 +89,7 @@ interface BookViewProps {
   onUpdateNote: (key: string, value: string) => void;
   onExportComparison: () => void;
   onResetAll: () => void;
-  onOpenPolicy?: (view: 'privacy' | 'refund') => void;
+  onOpenPolicy?: (view: 'privacy' | 'refund' | 'contact') => void;
 }
 
 function isPreviewPage(page: BookPage): boolean {
@@ -1457,6 +1457,19 @@ export function BookView({
               className="text-ink-muted hover:text-lapis hover:underline cursor-pointer"
             >
               {lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}
+            </a>
+            <span aria-hidden="true" className="text-rule-strong">·</span>
+            <a
+              href="/contact"
+              onClick={(e) => {
+                if (onOpenPolicy) {
+                  e.preventDefault();
+                  onOpenPolicy('contact');
+                }
+              }}
+              className="text-ink-muted hover:text-lapis hover:underline cursor-pointer"
+            >
+              {lang === 'ar' ? 'معلومات التواصل' : 'Contact'}
             </a>
           </div>
         </div>

@@ -73,6 +73,17 @@ export function HomeView({ lang, onNavigate }: HomeViewProps) {
                 >
                   {lang === 'ar' ? 'سياسة الاسترجاع' : 'Refund Policy'}
                 </a>
+                <span aria-hidden="true" className="text-rule-strong">·</span>
+                <a
+                  href="/contact"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('contact');
+                  }}
+                  className="hover:text-lapis hover:underline transition-colors cursor-pointer"
+                >
+                  {lang === 'ar' ? 'تواصل معنا' : 'Contact'}
+                </a>
               </div>
             </div>
           </div>

@@ -5,6 +5,8 @@ import {
   ChevronRight,
   Copy,
   Download,
+  Eye,
+  EyeOff,
   Inbox,
   LogOut,
   Mail,
@@ -203,6 +205,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
   // Session token lives strictly in React memory (never localStorage/sessionStorage).
   const [token, setToken] = useState<string | null>(null);
   const [passcodeInput, setPasscodeInput] = useState('');
+  const [showPasscode, setShowPasscode] = useState(false);
   const [authError, setAuthError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -697,12 +700,33 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
         error?: string;
       };
       if (!resp.ok || !json.ok || !json.token) {
-        setAuthError(
-          json.error ||
-            (lang === 'ar'
-              ? 'تعذّر التحقق من رمز الدخول.'
-              : 'Unable to verify passcode.'),
-        );
+        const rawErr = (json.error ?? '').toLowerCase();
+        if (resp.status === 401 || rawErr.includes('invalid passcode')) {
+          setAuthError(
+            lang === 'ar'
+              ? 'رمز الدخول غير مطابق للرمز المحفوظ على هذا الخادم. تأكد من لغة لوحة المفاتيح وحالة الأحرف (كبيرة/صغيرة)؛ وإذا كنت تدخل على الموقع المنشور فتأكد أن قيمة OWNER_REVIEW_PASSCODE في Secrets تطابق الرمز نفسه تماماً دون مسافات أو علامات اقتباس.'
+              : 'Passcode does not match the value stored on this server. Check keyboard layout and uppercase/lowercase; on the published site, verify OWNER_REVIEW_PASSCODE in Secrets matches without quotes or extra spaces.',
+          );
+        } else if (resp.status === 429 || rawErr.includes('too many attempts')) {
+          setAuthError(
+            lang === 'ar'
+              ? 'تمت محاولات كثيرة متتالية. يُرجى الانتظار عدة دقائق ثم المحاولة مجدداً.'
+              : 'Too many login attempts. Please wait a few minutes and try again.',
+          );
+        } else if (resp.status === 503 || rawErr.includes('must be configured')) {
+          setAuthError(
+            lang === 'ar'
+              ? 'لم يتم ضبط متغيّر البيئة OWNER_REVIEW_PASSCODE على هذا الخادم بعد. أضفه في إعدادات Secrets ثم أعد تشغيل/نشر الموقع.'
+              : 'OWNER_REVIEW_PASSCODE is not configured on this server yet. Add it in Secrets and redeploy.',
+          );
+        } else {
+          setAuthError(
+            json.error ||
+              (lang === 'ar'
+                ? 'تعذّر التحقق من رمز الدخول.'
+                : 'Unable to verify passcode.'),
+          );
+        }
         return;
       }
       setToken(json.token);
@@ -1029,16 +1053,44 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
               <label htmlFor="owner-passcode" className="block text-xs font-medium text-ink">
                 {lang === 'ar' ? 'رمز الدخول' : 'Owner Passcode'}
               </label>
-              <input
-                id="owner-passcode"
-                type="password"
-                autoComplete={authStatus.configured ? 'current-password' : 'new-password'}
-                required
-                minLength={authStatus.configured ? 1 : 8}
-                value={passcodeInput}
-                onChange={(e) => setPasscodeInput(e.target.value)}
-                className="w-full rounded-md border border-rule bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-lapis focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  id="owner-passcode"
+                  type={showPasscode ? 'text' : 'password'}
+                  dir="ltr"
+                  autoComplete={authStatus.configured ? 'current-password' : 'new-password'}
+                  required
+                  minLength={authStatus.configured ? 1 : 8}
+                  value={passcodeInput}
+                  onChange={(e) => setPasscodeInput(e.target.value)}
+                  className="w-full rounded-md border border-rule bg-paper px-3.5 py-2.5 pe-10 text-sm text-ink focus:border-lapis focus:outline-none text-start"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPasscode((v) => !v)}
+                  aria-label={
+                    lang === 'ar'
+                      ? showPasscode
+                        ? 'إخفاء رمز الدخول'
+                        : 'إظهار رمز الدخول'
+                      : showPasscode
+                        ? 'Hide passcode'
+                        : 'Show passcode'
+                  }
+                  className="absolute inset-y-0 end-0 flex items-center px-3 text-ink-muted hover:text-ink cursor-pointer"
+                >
+                  {showPasscode ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+              <p className="text-[11px] leading-relaxed text-ink-subtle">
+                {lang === 'ar'
+                  ? 'حساس لحالة الأحرف (كبيرة/صغيرة). اضغط أيقونة العين للتأكد مما تكتبه قبل الدخول.'
+                  : 'Case-sensitive. Click the eye icon to verify what you typed before signing in.'}
+              </p>
             </div>
 
             {authError && (

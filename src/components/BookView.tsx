@@ -21,6 +21,7 @@ import {
 import { BookPageRenderer } from './BookPageRenderer';
 import { ChildIllustrationCard } from './ChildIllustrationCard';
 import { ParadoxTeaserCard } from './ParadoxTeaserCard';
+import { apiUrl } from '../utils/apiBase';
 import { ParentalSupervisionBanner, REFUND_POLICY_COPY } from './PolicyViews';
 import { CHILD_GUARDIAN_NOTE } from '../data/childEdition';
 import {
@@ -374,7 +375,7 @@ export function BookView({
     setOrderSubmitting(true);
     setOrderSubmitResult(null);
     try {
-      const resp = await fetch('/api/orders/submit', {
+      const resp = await fetch(apiUrl('/api/orders/submit'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -20,6 +20,7 @@ import {
 import { BookPageRenderer } from './BookPageRenderer';
 import { CompactSixChapterBook } from './CompactSixChapterBook';
 import { PdfPreviewModal, type PdfPreviewAction } from './PdfPreviewModal';
+import { apiUrl } from '../utils/apiBase';
 import {
   OwnerBatchWorkspace,
   type OrderQaChecks,
@@ -289,7 +290,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
     setSendingToCustomer(true);
     setCustomerSendStatus(null);
     try {
-      const resp = await fetch('/api/owner/send-to-customer', {
+      const resp = await fetch(apiUrl('/api/owner/send-to-customer'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -368,7 +369,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
     setDiagLoading(true);
     setDiagStatus(null);
     try {
-      const res = await fetch('/api/diagnostics/resend-pdf', {
+      const res = await fetch(apiUrl('/api/diagnostics/resend-pdf'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -466,7 +467,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
     setInboxLoading(true);
     setInboxError('');
     try {
-      const resp = await fetch('/api/owner/orders', {
+      const resp = await fetch(apiUrl('/api/owner/orders'), {
         headers: { Authorization: `Bearer ${activeToken}` },
       });
       const data = (await resp.json().catch(() => ({}))) as {
@@ -496,7 +497,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
   };
 
   useEffect(() => {
-    fetch('/api/owner/status')
+    fetch(apiUrl('/api/owner/status'))
       .then((r) => r.json())
       .then((data: { configured?: boolean; envManaged?: boolean; claimAllowed?: boolean }) => {
         setAuthStatus({
@@ -687,7 +688,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
     e.preventDefault();
     setAuthError('');
     setSubmitting(true);
-    const endpoint = authStatus.configured ? '/api/owner/login' : '/api/owner/claim';
+    const endpoint = apiUrl(authStatus.configured ? '/api/owner/login' : '/api/owner/claim');
     try {
       const resp = await fetch(endpoint, {
         method: 'POST',
@@ -907,7 +908,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
     setMailConfig(null);
     setLinkOrderNotice('');
     if (activeToken) {
-      await fetch('/api/owner/logout', {
+      await fetch(apiUrl('/api/owner/logout'), {
         method: 'POST',
         headers: { Authorization: `Bearer ${activeToken}` },
       }).catch(() => {});
@@ -938,7 +939,7 @@ export function OwnerView({ lang, pages }: OwnerViewProps) {
   const handleDeleteInboxOrder = async (orderKey: string) => {
     if (!token) return;
     try {
-      const resp = await fetch(`/api/owner/orders/${encodeURIComponent(orderKey)}`, {
+      const resp = await fetch(apiUrl(`/api/owner/orders/${encodeURIComponent(orderKey)}`), {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
